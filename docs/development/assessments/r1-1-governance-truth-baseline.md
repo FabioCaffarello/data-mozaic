@@ -53,13 +53,14 @@ Not in scope: old dated assessments, Proposed ADR bodies/statuses, skills withou
 
 ### Validation results
 
-- `python3 tooling/check_docs.py` — **PASS**; checked 138 Markdown files for local links and fenced code.
+- `python3 tooling/check_docs.py` initially passed locally while seeing 138 Markdown files, including the pre-existing untracked R0–R0.2 tree. A clean tracked snapshot exposed links to that local-only tree in README, the architecture index and roadmap. Those links are removed; the audit tree remains preserved and unstaged. Revalidation passes locally on 138 Markdown files and in a `git archive` snapshot with the current documentation changes overlaid on 92 tracked Markdown files.
 - `git diff --check` — **PASS**.
 - `shasum -a 256 -c /tmp/r11-prior-assessment-sha.txt` — **PASS**; all 72 entries captured from the pre-existing R0–R0.2 assessment tree matched after the edits.
 - ADR index inspection — **PASS**; all 34 listed ADRs remain `Proposed`; no ADR status or body was changed.
 - Scoped stale-state scan — **PASS** for the reviewed root guidance and current roadmap statements. Remaining references to historical branches appear only in clearly labeled implementation snapshots.
-- Final scope review — five tracked documentation files modified and one new implementation report added. No application, test, contract, CI, configuration, Makefile, Compose, skill or prior assessment file was modified. The existing untracked assessment tree, ignored local files, branch and worktree were preserved.
-- No application, integration, infrastructure or CI test was run. This increment changes documentation only; no current remote CI result was inferred.
+- The local commit hook's repository `make check` and Conventional Commit header check both passed. The first PR CI run on `539c69ffcec53e8755c9242024960429785fb40d` reported Quality Gate and Integration Security Gate failures; the former is consistent with tracked-snapshot links to untracked assessments and is corrected in this delivery. The latter failed at BC04 protected Scrapy execution Linux E2E and is outside this documentation scope; record its completed log and rerun result before deciding integration.
+- No application source, test, contract, CI, configuration, Makefile, Compose, skill or prior assessment file was modified. The existing untracked assessment tree and ignored local files were preserved.
+- No application tests were run separately for the documentation changes. Repository tests run by the local commit hook passed; CI failures/passes are tracked against their exact PR heads.
 
 ### Deferred governance backlog
 
@@ -70,4 +71,4 @@ Not in scope: old dated assessments, Proposed ADR bodies/statuses, skills withou
 
 ### Final Git snapshot
 
-The checkout remains on `refactor/governance-truth-baseline`, at the original HEAD `aa54420504c5edaf682838dd0e0bd243bfbbfb5f`. The intended changes are the five documentation modifications and this new report; the pre-existing untracked R0–R0.2 tree remains present. The existing R0–R0.2 assessment files remain byte-for-byte identical to the captured baseline. The ignored-entry count remains 50, matching the initial snapshot. No commit, push, PR, runtime change or infrastructure operation was performed. The branch is ready for human review; no PR has been opened.
+The increment was initially committed as `539c69ffcec53e8755c9242024960429785fb40d` and published in PR #32. This report was corrected after the PR's tracked checkout exposed links that had only resolved from the local untracked audit tree. The follow-up correction remains within the same six documentation paths. The original R0–R0.2 assessment tree and ignored developer state remain preserved; no runtime or infrastructure change was performed. Record the final correction commit, PR head, remote checks, formal review and integration outcome after the PR is unblocked.

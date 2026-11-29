@@ -13,7 +13,7 @@ O baseline M9 foi integrado ao `main` pelo PR #31. A aceitação registrada é c
 - [ADRs e seu estado](docs/architecture/decisions/README.md)
 - [Runbooks operacionais](docs/operations/acquisition-operational-baseline.md), [Scout](docs/operations/scout-recovery.md), [autoria de Playbook](docs/operations/capture-playbook-drafts.md)
 - [Avaliação M9 — evidência do snapshot pré-merge](docs/architecture/assessments/acquisition-operational-baseline-2026-11-27.md)
-- [Programa de rebaseline R0–R0.2](docs/architecture/assessments/rebaseline-r0/00-executive-assessment.md) e [baseline de decisões R0.2](docs/architecture/assessments/rebaseline-r0/r02/00-executive-decision-baseline.md)
+- [Assessments históricos por incremento](docs/architecture/assessments/)
 
 ADRs permanecem Proposed até aprovação humana explícita. Schemas em `draft/`, assessments históricos e recomendações de roadmap não promovem contratos ou decisões.
 

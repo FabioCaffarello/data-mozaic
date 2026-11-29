@@ -24,7 +24,7 @@ As ADRs listadas no [registro de decisões](decisions/README.md) permanecem `Pro
 - [Visão e requisitos](platform.md), [bounded contexts e ownership](domain.md), [authoring e compilação](authoring.md), [execução e recovery](execution.md).
 - [Contratos e segurança](contracts-security.md), [bibliotecas](libraries.md), [monorepo](monorepo.md), [registro ADR](decisions/README.md).
 - [Desenvolvimento e verificações](../development/standards.md), [roadmap](../roadmap/implementation.md), [runbooks](../operations/).
-- [Assessments históricos e rebaseline](assessments/) — incluindo a [avaliação R0](assessments/rebaseline-r0/00-executive-assessment.md), [R0.1b](assessments/rebaseline-r0/r01b/00-executive-closure.md) e [baseline de decisões R0.2](assessments/rebaseline-r0/r02/00-executive-decision-baseline.md).
+- [Assessments históricos por incremento](assessments/) — relatórios datados preservam o snapshot e a evidência de cada implementação.
 
 O modelo Scout continua controlado por autorização e policy; o gate de autoria real por agente protegido permanece diferido. Acceptance determinística do runtime Scrapy não prova operação de fleet ou deployment produtivo.
 
