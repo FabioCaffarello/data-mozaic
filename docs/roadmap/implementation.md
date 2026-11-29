@@ -1,12 +1,12 @@
 # Roadmap pós-S1
 
-> **Estado atualizado em 2026-11-26:** PRs #21–#26 integraram aquisição live autorizada, avaliação de maturidade, runtime Scrapy, Trusted Acquisition Application, resolução imutável BC08 e lifecycle Source/Release. M5 estabelece Work Intake durável e aquisição parametrizada; seu estado de revisão e integração é registrado pela [assessment M5](../architecture/assessments/work-intake-2026-11-26.md). Consulte também a [avaliação de maturidade](../architecture/assessments/acquisition-platform-maturity-assessment-2026-11-25.md), [aplicação de aquisição](../../apps/acquisition-application/README.md), [aplicação de lifecycle](../../apps/acquisition-lifecycle/README.md), [ADR 029 Proposed](../architecture/decisions/029-source-release-lifecycle-management.md) e [evidência M4](../architecture/assessments/source-release-lifecycle-2026-11-25.md). Nenhuma fonte externa foi implementada ou explorada.
+> **Estado de navegação em 2026-11-28:** PRs #21–#31 estão integrados em `main`, incluindo aquisição live autorizada controlada, Scrapy, lifecycle/Work Intake e o baseline operacional M9. A integração não demonstra deployment produtivo nem autorização geral de fontes externas. O assessment M9 abaixo registra seu snapshot pré-merge e a validação remota que estava pendente naquele momento; esse registro histórico não foi alterado e não é evidência de uma execução atual. Para responsabilidades e limites atuais, consulte o [índice de arquitetura](../architecture/README.md), [M9 operational assessment](../architecture/assessments/acquisition-operational-baseline-2026-11-27.md) e [runbook M9](../operations/acquisition-operational-baseline.md). Nenhuma fonte externa real foi usada na aceitação M9.
 
-## Estado atual
+## Estado atual e limites
 
-Scout S1.6 estabeleceu um fluxo offline durável de authoring para BC14: sessão, autorização, evidências de fixture, findings e `PlaybookProposal`, com PostgreSQL, receipts, reconciliação de custódia e relay independente. PR #4 adicionou adapter HTTP experimental; PR #5 adicionou o gerador BC15 de draft CapturePlaybook e replay por fixtures; PR #6 adicionou uma prova Docker opcional de isolamento de egress para um container worker; PR #7 foi integrado em `main` no merge `bbc5df0` e entregou autoria incremental MCP STDIO com fixtures. PR #8 foi integrado no merge `5c3e2b1` e conectou `scout_fetch` ao host local, compondo o adapter HTTP existente com policy por source/revision, budget PostgreSQL e broker Squid. A custódia BC06 e política BC11 continuam doubles locais; não há sandbox do processo Codex nem validação de produção. Consulte a [matriz de ameaças HTTP](../architecture/assessments/scout-http-threat-matrix.md) e o [runbook](../operations/scout-authoring-tools.md).
+O estado atual inclui a autoria Scout com policy/limites, Playbook/IR e backends BC15, execução fixture e live controlada, lifecycle, Work Intake, BC04 durable, Gateway, BC05 outputs e BC06 custody. As composições e deployables continuam limitados ao perfil controlado documentado; isso não prova HA, operação produtiva de agente, identidade corporativa nem onboarding de fontes externas. A autoria real por agente protegido (A6) permanece diferida. Para código, contratos e provas de cada capacidade use os assessments e ADRs vinculados nesta cronologia; para o estado/ownership resumido, use o [índice de arquitetura](../architecture/README.md). Consulte a [matriz de ameaças HTTP](../architecture/assessments/scout-http-threat-matrix.md) e os [runbooks de Scout](../operations/scout-authoring-tools.md).
 
-Os ADRs 001–015 permanecem Proposed salvo aprovação registrada por decisão humana. Merge de código ou CI verde não altera o estado de um ADR.
+As ADRs listadas no [registro de decisões](../architecture/decisions/README.md) permanecem Proposed salvo aprovação registrada por decisão humana. Merge de código ou CI verde não altera o estado de um ADR.
 
 ## PR A — governança do repositório
 
@@ -28,27 +28,29 @@ O PR #7 está integrado a `main` como `bbc5df0` em 2026-11-18 e seu check remoto
 
 Conectar somente `scout_fetch` ao host, com URL dentro do source/revision da sessão, redirects por hop, budget cumulativo no ledger PostgreSQL, transporte via proxy e evidência final bruta em custody. Links são retornados para decisão incremental, nunca seguidos automaticamente. Testar negatives de path, redirects, DNS/IP no proxy, timeouts, tamanhos, cancelamento, concorrência, prompt injection, offline e restart/replay. Fixture HTTPS e source pública aprovada exigem broker/configuração de runtime explícitos. Gaps: corpos de redirects não são anexados ao transcript; a shell/rede do agente não está isolada; Playwright e adapters de produção permanecem futuros.
 
-## Incremento atual — Codex local e autoria de Playbook
+## PR #9 — Codex local e autoria de Playbook (implementado)
 
-O PR #9 introduz skill Codex, MCP e BC15 local. A remediação preserva Scout v1 e CapturePlaybook draft v1, mas evolui explicitamente o DTO interno BC14→BC15 para transcript draft v2, pois a sequência inicial não existia em v1. Adiciona replay de `output.raw`, acceptance contra expectativas independentes, wrapper BC15 compatível com workspace-write e publicação privada de fixtures descriptor-relative. Duas sessões reais locais do Codex passaram acceptance em fixtures HTTPS independentes, incluindo uma variação sem paginação; os resultados e limites estão no [assessment de remediação e aceitação](../architecture/assessments/scout-codex-functional-remediation.md). A execução real permanece um gate manual por ambiente; testes determinísticos não a substituem. Isso não promove ACK, não implementa isolamento global do processo, Playwright, compilador ou runtime.
+O PR #9 introduziu skill Codex, MCP e BC15 local. A remediação preservou Scout v1 e CapturePlaybook draft v1, mas evoluiu explicitamente o DTO interno BC14→BC15 para transcript draft v2, pois a sequência inicial não existia em v1. Adicionou replay de `output.raw`, acceptance contra expectativas independentes, wrapper BC15 compatível com workspace-write e publicação privada de fixtures descriptor-relative. Duas sessões reais locais do Codex passaram acceptance em fixtures HTTPS independentes, incluindo uma variação sem paginação; os resultados e limites estão no [assessment de remediação e aceitação](../architecture/assessments/scout-codex-functional-remediation.md). A execução real permanece um gate manual por ambiente; testes determinísticos não a substituem. Isso não promove ACK, não implementa isolamento global do processo, Playwright, compilador ou runtime.
 
 ## PR #10 — CapturePlaybook v2 e compiler vertical
 
 PR #10 preserva a DSL v1 e adiciona draft/v2, validação semântica com diagnostics estáveis, `collector-ir/v1`, profile versionado Python HTTP Reference, código Python específico da IR e BotBuild local verificável. A runtime resolve somente fixtures com digest e não abre rede. HTML, catálogo limitado, JSON e autoria local Codex têm exemplos/oracles independentes; o caso browser valida semanticamente e falha no capability checker. Ver evidências e limitações em [exemplos executáveis](../../examples/playbooks/README.md), [runbook BC15](../operations/capture-playbook-drafts.md) e [ADR 018](../architecture/decisions/018-collector-playbook-ir-and-reference-backend.md). Isso não fecha os gates do deployment Scout, não implementa Scrapy/Playwright, não cria BotRelease e não autoriza captura produtiva.
 
-## PR #12 integrado — backend Scrapy fixture-only
+## PR #12 — backend Scrapy fixture-only (incremento histórico)
 
-O PR #12 adicionou o segundo backend BC15, mantendo Playbook/IR e a runtime semântica no owner BC15. A saída Scrapy ainda é um BotBuild standalone; o PR não entregou um projeto worker multi-bot, catálogo instalado nem lifecycle de execução do Collector.
+Naquele incremento, PR #12 adicionou o segundo backend BC15, mantendo Playbook/IR e runtime semântica no owner BC15. A saída Scrapy era um BotBuild standalone; o PR não entregou projeto worker multi-bot, catálogo instalado nem lifecycle de execução do Collector. Esses componentes chegaram em incrementos posteriores descritos abaixo.
 
-## Próximo incremento proposto — Scrapy Collector multi-bot
+## Scrapy Collector multi-bot e aquisição fixture-only — entregues em incrementos posteriores
 
-O [ADR 020](../architecture/decisions/020-scrapy-collector-multi-bot-project.md) propõe um projeto Scrapy instalável, assembly imutável de múltiplos BotBuilds v2, catálogo local fechado e launcher com um processo fresco por execução. A implementação deve preservar os oracles independentes, exigir compatibilidade explícita entre Python/Scrapy/runtime/dependency lock/target de plataforma e executar a imagem Linux/amd64 com rede negada. Este worker não compila Playbooks nem substitui BC04/BC11/BC16/BC06; o ADR permanece Proposed até aprovação humana.
+O ADR 020 originalmente propôs um projeto Scrapy instalável, assembly imutável, catálogo fechado e processo fresco por execução. A implementação correspondente está em `apps/workers/scrapy-collector`, e a composição fixture-only com BC04/BC05/BC06 está documentada em [integrated fixture acquisition](../architecture/assessments/fixture-acquisition-integration-2026-11-25.md). O worker continua sem compilar Playbooks ou substituir BC04/BC11/BC16/BC06. O ADR 020 permanece Proposed; a implementação não o aprovou automaticamente.
 
-## Próximo limite — adapters proprietários e adoção controlada
+## Limites atuais para adoção externa e produção
 
-Integrar somente fontes e approvals fornecidas pelos owners BC01/BC11 e custódia/traces por BC06, com revisão dos contratos de receipts e validação de transcript pelo CLI BC15. Não implementar produção até haver política operacional e gates de egress e sandbox do agente.
+Qualquer fonte deve ter scope e aprovação legítimos dos owners BC01/BC11, e custody/evidência seguem BC06 e seus contratos. O perfil controlado não autoriza navegação arbitrária nem produção. Autoria real por agente protegido, identidade operacional, provisionamento, SLO, retenção e recovery de produção permanecem gates separados.
 
-## Critérios do primeiro MVP útil
+## Critérios históricos do primeiro MVP útil
+
+Estes critérios orientaram o MVP inicial. M8/M9 cobrem partes do fluxo com fontes controladas; não equivalem a adoção externa ou produção.
 
 1. Uma fonte HTTPS de teste aprovada/possuída e um objetivo produzem findings com evidências e um arquivo candidato de playbook.
 2. Navegação, redirects, DNS/egress e budgets passam por política executável aplicada no runtime.
@@ -56,9 +58,9 @@ Integrar somente fontes e approvals fornecidas pelos owners BC01/BC11 e custódi
 4. O playbook candidato passa validadores de DSL, capabilities e policy, além de replay por fixture; falhas ficam explícitas.
 5. Codex, outro agente ou frontend podem dirigir o workflow sem alterar a lógica de domínio BC14/BC15.
 
-## Depois
+## Capacidades futuras não estabelecidas como baseline
 
-Playwright e browser sandbox, parser e capture runtime, backend Scrapy, source drift, UI, cloud orchestration e frontier distribuída são capacidades separadas. Cada uma precisa de caso de uso, ownership, contrato e PR próprios.
+Playwright/browser sandbox, BC07 parsing/normalization como contexto, detecção de source drift, UI, cloud orchestration e BC16 frontier distribuída não são implicados pelo runtime Scrapy atual. Cada capacidade futura exige caso de uso, owner, contrato, threat review e incremento próprio.
 
 ## Política de bibliotecas
 
@@ -71,7 +73,7 @@ PR #19 foi integrado por squash em 2026-11-25 (`1db31b3`). BC04 persiste Runs, A
 
 O protocolo não é uma transação distribuída: PostgreSQL autoriza, MongoDB publica e PostgreSQL registra o resultado terminal em linearizações separadas. Reservas indeterminadas não expiram automaticamente, preservando segurança com custo de disponibilidade. A integração local de BC04 usa composição no processo, ainda sem endpoint autenticado de serviço ou autorização BC11 produtiva. ADRs 022 e 024 continuam Proposed.
 
-## Roadmap revisado — revisão arquitetural de 2026-11-24
+## Snapshot histórico de planejamento — revisão arquitetural de 2026-11-24
 
 Esta sequência substitui a ordem anterior de MVP que colocava um source real antes de definir o perfil de aquisição live. Os incrementos anteriores e seus resultados continuam como evidência histórica. Aprovação para planejar uma capacidade não é autorização de acesso a uma fonte nem aprovação de ADR.
 
@@ -97,23 +99,23 @@ Esta sequência substitui a ordem anterior de MVP que colocava um source real an
 
 BC05 fornece variantes Record/Artifact/Composite, contratos e fixtures draft, OutputSet limitado, staging/seal/publicação, receipts e ports de custody. O adapter MongoDB e o perfil local replica set foram integrados em PR #17 (`138e90b`). O armazenamento é incremental e mantém consultas published-only. Testes locais não estabelecem HA nem autorização de tentativa corrente entre PostgreSQL e MongoDB.
 
-### Incremento atual — BC06 Artifact Custody
+### BC06 Artifact Custody — implementação integrada
 
-O incremento atual introduz `apps/artifact-custody` em Go como primeiro serviço operacional multilíngue, contratos HTTP draft, inventário PostgreSQL BC06 e object storage S3 compatível local. RustFS é usado apenas no ambiente local/teste; o provedor de produção permanece decisão futura. A implementação demonstra interoperabilidade com o adapter HTTP Python de BC05 em fixture local sintética. ADR 023 permanece Proposed. O serviço não implementa autorização BC11 produtiva, HA, delivery de eventos nem protocolo de finalização/fencing BC04↔BC05.
+`apps/artifact-custody` é o deployable Go do BC06, com contratos HTTP draft, inventário PostgreSQL owner-scoped e object storage S3-compatible. RustFS é usado no perfil local/teste; o provedor de produção permanece decisão futura. Os assessments de integração documentam a interoperabilidade com o adapter Python BC05. ADR 023 permanece Proposed. O serviço não implementa autorização BC11 produtiva, HA, delivery de eventos nem protocolo próprio de finalização/fencing BC04↔BC05.
 
 MongoDB mantém-se substituível atrás dos ports BC05. BC11 produtivo, fleet BC16 e HA continuam separados. A avaliação de maturidade de aquisição substitui as etapas antigas de Focus/CVM como o gate atual antes de fontes reais.
 
 ## Snapshot histórico pré-merge — BC04 durable coordination
 
-O branch `feat/execution-coordination-durable`, derivado do `main` que integrou PR #18, implementa Run/attempts, leases com tempo autoritativo PostgreSQL, fencing generation monotônica, command receipts, reservation de finalização e outbox BC04. A reservation bloqueia substituição do attempt até a conclusão; cancelamento antes dela impede autorização, enquanto cancelamento posterior é registrado e não revoga o grant já emitido. O grant draft Ed25519 v1 limita uma publicação a tenant/Run/attempt/generation/OutputSet/manifest/operação; BC05 verifica com chave pública e persiste receipt e evento no mesmo commit MongoDB da publicação. Um comando limitado reconcilia reservations pendentes por receipt/replay do mesmo grant.
+No snapshot pré-merge, o branch `feat/execution-coordination-durable`, derivado do `main` que integrou PR #18, implementava Run/attempts, leases com tempo autoritativo PostgreSQL, fencing generation monotônica, command receipts, reservation de finalização e outbox BC04. A reservation bloqueava substituição do attempt até a conclusão; cancelamento antes dela impedia autorização, enquanto cancelamento posterior era registrado e não revogava o grant já emitido. O grant draft Ed25519 v1 limitava uma publicação a tenant/Run/attempt/generation/OutputSet/manifest/operação; BC05 verificava com chave pública e persistia receipt e evento no mesmo commit MongoDB da publicação. Um comando limitado reconciliava reservations pendentes por receipt/replay do mesmo grant.
 
-O gate local executou integração PostgreSQL e um fluxo sintético PostgreSQL/MongoDB/RustFS com injeção de ACK perdido após o commit MongoDB, clientes novos e reconciliação concorrente. Isso não é serviço de produção: o branch não está integrado, fixture-only permanece obrigatório, BC11 e endpoint autenticado de serviço estão ausentes, reservations pendentes não expiram/revogam automaticamente, e não há HA ou exactly-once. ADRs 022 e 024 seguem Proposed. A avaliação e os limites devem acompanhar a revisão do branch antes de qualquer integração.
+O gate local do snapshot executou integração PostgreSQL e um fluxo sintético PostgreSQL/MongoDB/RustFS com injeção de ACK perdido após o commit MongoDB, clientes novos e reconciliação concorrente. Isso não é serviço de produção: naquele snapshot, fixture-only permanecia obrigatório, BC11 e endpoint autenticado de serviço estavam ausentes, reservations pendentes não expiravam/revogavam automaticamente, e não havia HA ou exactly-once. ADRs 022 e 024 seguem Proposed. A avaliação e os limites acompanharam a revisão do branch.
 
 > Nota histórica: o parágrafo acima conserva o snapshot pré-integração. PR #19 agora está integrado em `main`; veja “BC04 durable integrado — PR #19” e o assessment de consolidação para a evidência final.
 
 ## Aquisição raw — incrementos de maturidade
 
-PR #24 integrou o Trusted Acquisition Application; veja [M2 implementation assessment](../architecture/assessments/trusted-acquisition-application-2026-11-25.md). M3 está em implementação local na branch `feat/immutable-contract-resolution`: BC08 instala e resolve revisões imutáveis de payload; BotRelease v2 vincula o ref; BC04 persiste a binding. O incremento permanece não publicado até revisão humana; veja [M3 assessment](../architecture/assessments/immutable-contract-resolution-2026-11-25.md) e [ADR 028 Proposed](../architecture/decisions/028-immutable-payload-contract-resolution.md).
+PR #24 integrou o Trusted Acquisition Application; veja [M2 implementation assessment](../architecture/assessments/trusted-acquisition-application-2026-11-25.md). O assessment M3 preserva o snapshot anterior à integração do BC08; a resolução imutável de payload foi integrada pelo PR #25 e o lifecycle Source/Release pelo PR #26. BotRelease v2 e o binding correspondente permanecem documentados por suas versões; ADR 028 segue Proposed. Veja [M3 assessment](../architecture/assessments/immutable-contract-resolution-2026-11-25.md) e [ADR 028](../architecture/decisions/028-immutable-payload-contract-resolution.md).
 
 M3 não concluiu sozinho a aprovação operacional de fontes/releases. PR #25 integrou a resolução imutável de contratos; PR #26 integrou o lifecycle de Source e Release. ADRs 028 e 029 permanecem Proposed até aprovação humana. Nenhuma fonte externa fez parte desses incrementos.
 
@@ -129,7 +131,7 @@ O M6 raw-only v4 foi integrado pelo PR #28 (head revisado `3451359c4a31121ee1e57
 
 M7 implementa gateway disk spool com hashing incremental, referência de evidence sem body no worker raw-only, transferência privada do importer para BC06 com buffer fixo, reserva single-instance de spool e snapshot autenticado de recursos. Playbook/BotBuild/BotRelease v4 continuam limitados a 2.000.000 bytes. Workloads controlados de 64 KiB, 1.000.000 e 2.000.000 bytes completaram a aquisição integral com duas repetições; dois workloads independentes de 1.000.000 bytes também se sobrepuseram e publicaram corretamente. Os experimentos de 8/32/64 MiB foram explicitamente diferidos porque excedem a autorização imutável v4. Medidas e limitações estão no [assessment M7](../architecture/assessments/acquisition-resource-maturity-2026-11-27.md), e ADR 032 segue Proposed. Não houve execução externa nem aumento do limite v4.
 
-M7 foi integrado pelo PR #29 (head revisado `f50ae1bdb4cebdfe49affc75e9084a24734be217`; main `f112ef6f947291d09f13729c07a8dde5b175be2f`). A avaliação de 8/32/64 MiB permanece deferida por escopo; retenção indefinida de evidence em spool finito exige lifecycle seguro de liberação como requisito operacional M9.
+M7 foi integrado pelo PR #29 (head revisado `f50ae1bdb4cebdfe49affc75e9084a24734be217`; main `f112ef6f947291d09f13729c07a8dde5b175be2f`). A avaliação de 8/32/64 MiB permanece deferida por escopo. A liberação segura de evidence, identificada como requisito operacional M9 devido à retenção em spool finito, foi integrada posteriormente; o spool continua finito e sem purge/compactação, conforme os limites do assessment M9.
 
 ## M8 — Agent-to-Raw Functional Conformance
 
@@ -139,11 +141,13 @@ M8 implementa PlaybookProposal v2 com revisões imutáveis e digest canônico, v
 
 Os templates de bundle Linux, systemd, identidade/reviewer, SSH, LaunchDaemon e configuração MDM são materiais operacionais opcionais e não requisitos para desenvolvimento ou conformance M8; nenhum ambiente protegido está provisionado. Linux continua referência aceitável para deployment protegido, mas suporte a múltiplos sistemas operacionais não é meta corrente. Ver [assessment M8](../architecture/assessments/agent-to-raw-conformance-2026-11-27.md), [runbook opcional de deployment](../operations/scout-trusted-broker-deployment.md) e ADR 033 (Proposed).
 
-## M9 — Acquisition Operational Baseline (em implementação)
+## M9 — Acquisition Operational Baseline (integrado pelo PR #31)
 
-Uma branch `feat/acquisition-operational-baseline` está implementando M9.1–M9.5 no checkout principal. A liberação reutilizável verifica fatos públicos BC04/BC05/BC06; a CLI de operador cobre inspeção e release explícito de raw-only v4. O Gateway move metadados liberados para arquivo histórico bounded, separando bytes e entradas ativas do limite de armazenamento histórico; readers ativos bloqueiam unlink e startup reconcilia transições parciais. A aceitação controlada repete aquisições sobre um Gateway isolado de três entradas e também avalia release structured, HTML e paginação. Work Intake ainda não tem uma CLI de configuração completa para executar o fluxo protegido sem o harness. ADR 034 permanece Proposed. A implementação e a aceitação integrada seguem em progresso; não declare M9 pronto antes de completar a matriz O1–O22 e as validações finais.
+O commit atual de `main` integra M9.1–M9.5 pelo PR #31. A mudança adiciona liberação reutilizável de evidência após fatos BC04/BC05/BC06, operações de inspeção e release, arquivo histórico bounded de metadados Gateway e reconciliação de estado parcial. ADR 034 permanece Proposed. O perfil e os comandos controlados estão descritos no [runbook de aquisição](../operations/acquisition-operational-baseline.md).
 
-Comando finito integrado: `make acquisition-operational-acceptance`, que executa as aceitações raw controladas, structured/HTML/paginação, ciclos de reutilização e a regressão determinística Agent-to-Raw. Não contata fontes reais, não requer uma sessão LLM e não altera o gate A6 deferido. Veja o [assessment M9](../architecture/assessments/acquisition-operational-baseline-2026-11-27.md) para evidências e limitações após validação.
+O [assessment M9](../architecture/assessments/acquisition-operational-baseline-2026-11-27.md) é deliberadamente mantido como evidência do snapshot pré-merge: nele, o follow-up remoto ainda estava pendente. A integração pelo PR #31 confirma que a mudança está no histórico de `main`; ela não altera retroativamente aquele relatório nem permite inferir um resultado CI específico ausente do registro. A matriz O1–O22 contém limites explícitos de crash coverage, identidade operacional e retenção. M9 não declara produção pronta.
+
+O target `make acquisition-operational-acceptance` executa a aceitação controlada raw, structured/HTML/paginação, ciclos de reutilização e regressão Agent-to-Raw. O assessment reporta resultados locais naquele snapshot; esse target não autoriza fontes externas, não requer sessão LLM e não altera o gate A6, que segue deferido.
 
 ## Future Protected Agent Operational Acceptance (planejado; não iniciado)
 

@@ -4,7 +4,7 @@
 
 Trabalhe em branch própria e integre por pull request revisado; não faça push direto em `main`. Cada PR descreve problema, mudanças, decisões, verificações, riscos e limitações. Proteção de branch e checks obrigatórios dependem de configuração no GitHub; este repositório não os configura automaticamente. A criação de commits, push e PR depende de autorização aplicável.
 
-O fluxo futuro é sequencial e usa somente o checkout principal: sincronize `main` por fast-forward, crie branches de feature com `git switch`, conclua um incremento por vez e retorne ao mesmo checkout depois do merge. Não crie worktrees adicionais. A exceção para concluir o worktree já existente de Authorized Live Acquisition Foundation e o gate de consolidação pós-merge estão definidos em [AGENTS.md](../../AGENTS.md); não remova worktrees antes desse gate.
+O fluxo de desenvolvimento é sequencial e usa o checkout principal: verifique e preserve mudanças rastreadas, não rastreadas e locais; sincronize `main` somente por fast-forward quando autorizado; crie uma branch de feature com `git switch`; implemente e valide um incremento; e integre por pull request revisado. Não crie worktrees adicionais. Antes de qualquer consolidação pós-merge ou remoção futura, confirme o SHA integrado, inventarie estado rastreado/não rastreado/ignorado e prove que nenhuma implementação única ou dado local depende do worktree. Não force remoções nem apague branches, volumes ou arquivos locais como parte da transição. As regras duráveis estão em [AGENTS.md](../../AGENTS.md); ele não registra exceções de milestone ou branch temporárias.
 
 ## Ambiente e comandos
 

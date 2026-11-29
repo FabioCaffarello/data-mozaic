@@ -1,6 +1,32 @@
 # Arquitetura Data Mozaic
 
-Status das decisões: **Proposed**, salvo indicação explícita; nenhuma ADR foi homologada. Os assessments registram evidências de incrementos implementados. Scout S1.6 é um fluxo offline com fixtures, doubles e relay durável. PR #4 adicionou um adapter HTTP experimental; PR #6 prova uma topologia opcional de egress isolado. O host MCP de autoria oferece Streamable HTTP com autenticação e limites; o pacote pode ser produzido fora do checkout. O deployment confiável ainda depende de provisionamento administrativo, allowlist Codex efetiva e verificação de identidade/permissões, conforme ADR 017; esse deployment não é requisito da conformance funcional M8. M8 demonstra deterministicamente authoring e acquisition de ponta a ponta, enquanto autoria real por agente protegido permanece em um gate operacional futuro. Não há navegação pública pelo host, integração produtiva de custody, sandbox global do agente nem runtime/deployment de agente operado pelo Scout. O runtime Scrapy e seu acceptance controlado não demonstram uma fleet ou serviço de captura produtivo.
+Este índice organiza a arquitetura, o ownership e as evidências de Data Mozaic. Ele não substitui código, contratos versionados, documentação do owner ou runbooks como fonte do comportamento detalhado.
+
+## Estado e autoridade documental
+
+O repositório contém um fluxo controlado de aquisição que liga Scout e autoria declarativa a compilação BC15, lifecycle de source/release, coordenação BC04, worker Scrapy protegido, Gateway, importação confiável, outputs BC05 e custody BC06. O baseline operacional M9 foi integrado pelo PR #31. Isso não demonstra uma fleet produtiva, autorização geral de fontes externas, deployment confiável de agente ou prontidão de produção. Veja o [roadmap atualizado](../roadmap/implementation.md), o [runbook de aquisição](../operations/acquisition-operational-baseline.md) e o [assessment M9](assessments/acquisition-operational-baseline-2026-11-27.md), cujo texto preserva o snapshot de validação pré-merge.
+
+As ADRs listadas no [registro de decisões](decisions/README.md) permanecem `Proposed`; merge, check verde, assessment ou recomendação não as torna `Accepted`. Não há RFC formal publicada para a próxima evolução Scrapy/DSL; R0.2 registra essa RFC como trabalho futuro.
+
+### Onde encontrar a fonte de verdade
+
+- **Comportamento atual:** código, configuração e documentação mantida pelo owner do componente. Teste definido descreve cobertura; resultado executado requer evidência de uma execução identificada.
+- **Ownership e arquitetura:** [modelo de domínio](domain.md), [execução](execution.md), [contratos e segurança](contracts-security.md) e documentação dos owners.
+- **Decisões arquiteturais:** ADRs com estado explícito; propostas são intenção, não comportamento vigente nem aprovação.
+- **Contratos:** schema/version e owner sob `contracts/`; `draft` ou schema interno não significa contrato público ativo ou compatibilidade comprovada.
+- **Operação:** runbooks em [`docs/operations`](../operations/) descrevem procedimento e efeitos; confirme comandos com o owner antes de executar operações mutáveis.
+- **História e implementação:** assessments e relatos datados preservam o snapshot e resultados daquela execução. Evidência mais nova pode atualizar o estado atual, mas não reescreve o registro anterior.
+- **RFCs e roadmap:** propostas futuras não alteram arquitetura implementada. O roadmap organiza trabalho, não é contrato de runtime.
+- **Artefatos temporários:** arquivos locais ignorados, `.local`, gerados e saídas de teste não são documentação canônica.
+
+### Navegação rápida
+
+- [Visão e requisitos](platform.md), [bounded contexts e ownership](domain.md), [authoring e compilação](authoring.md), [execução e recovery](execution.md).
+- [Contratos e segurança](contracts-security.md), [bibliotecas](libraries.md), [monorepo](monorepo.md), [registro ADR](decisions/README.md).
+- [Desenvolvimento e verificações](../development/standards.md), [roadmap](../roadmap/implementation.md), [runbooks](../operations/).
+- [Assessments históricos por incremento](assessments/) — relatórios datados preservam o snapshot e a evidência de cada implementação.
+
+O modelo Scout continua controlado por autorização e policy; o gate de autoria real por agente protegido permanece diferido. Acceptance determinística do runtime Scrapy não prova operação de fleet ou deployment produtivo.
 
 1. [Baseline](assessments/repository-baseline.md)
 2. [Visão, planos e requisitos não funcionais](platform.md)
@@ -26,7 +52,7 @@ Status das decisões: **Proposed**, salvo indicação explícita; nenhuma ADR fo
 21. [CapturePlaybook draft operations](../operations/capture-playbook-drafts.md)
 22. [Scout egress sandbox operations](../operations/scout-egress-sandbox.md)
 
-O [roadmap pós-S1](../roadmap/implementation.md) descreve o estado atual e os próximos limites de PR. Os assessments por incremento permanecem registros históricos de seu snapshot e comandos observados.
+O [roadmap pós-S1](../roadmap/implementation.md) resume o estado por incrementos e mantém explicitamente as propostas futuras. Os assessments por incremento permanecem registros históricos do seu snapshot e comandos observados.
 
 23. [Scout MCP tool host readiness](assessments/scout-mcp-host-readiness.md)
 24. [Scout MCP PR #7 closure e acceptance gates](assessments/scout-mcp-pr7-closure.md)
