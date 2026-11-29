@@ -197,6 +197,51 @@ class ReleaseBundleVerificationTests(unittest.TestCase):
         manifest = self._verify()
         self.assertEqual(self.image_id, manifest["worker_image_id"])
 
+    def test_wrong_expected_source_commit_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "source commit mismatch"):
+            verify_bundle(
+                self.root,
+                expected_commit="f" * 40,
+                expected_tree=TREE,
+                target_platform=TARGET,
+            )
+
+    def test_wrong_expected_source_tree_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Git tree mismatch"):
+            verify_bundle(
+                self.root,
+                expected_commit=COMMIT,
+                expected_tree="f" * 40,
+                target_platform=TARGET,
+            )
+
+    def test_missing_source_identity_metadata_is_rejected(self):
+        manifest_path = self.root / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        del manifest["source_commit"]
+        manifest_path.write_text(json.dumps(manifest))
+
+        with self.assertRaisesRegex(ValueError, "source commit mismatch"):
+            self._verify()
+
+    def test_tampered_manifest_fails_expected_digest_validation(self):
+        manifest_path = self.root / "manifest.json"
+        expected_digest = self._sha(manifest_path.read_bytes())
+        manifest = json.loads(manifest_path.read_text())
+        manifest["source_commit"] = "f" * 40
+        manifest_path.write_text(json.dumps(manifest))
+
+        with self.assertRaisesRegex(
+            ValueError, "manifest digest differs from the independent expected value"
+        ):
+            self._verify(expected_manifest_sha256=expected_digest)
+
+    def test_incorrect_expected_manifest_digest_is_rejected(self):
+        with self.assertRaisesRegex(
+            ValueError, "manifest digest differs from the independent expected value"
+        ):
+            self._verify(expected_manifest_sha256="0" * 64)
+
     def test_staging_verifier_does_not_add_bytecode_to_bundle(self):
         tooling = Path(__file__).resolve().parents[1] / "tooling"
         verifier = self.root / "verify_scout_bundle.py"
