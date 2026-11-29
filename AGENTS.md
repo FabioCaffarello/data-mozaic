@@ -1,15 +1,16 @@
 # Colaboração
 
-Data Mozaic é uma plataforma modular orientada por contratos. Antes de mudar fronteiras, leia o [índice de arquitetura](docs/architecture/README.md), o [baseline](docs/architecture/assessments/repository-baseline.md) e os ADRs pertinentes. Use as rotinas em [.agents/skills](.agents/skills/) quando aplicáveis.
+Data Mozaic é uma plataforma modular orientada por contratos. Antes de alterar ownership, dependências ou contratos, leia o [índice de arquitetura](docs/architecture/README.md), o [modelo de domínio](docs/architecture/domain.md), o [baseline histórico](docs/architecture/assessments/repository-baseline.md) quando relevante e as ADRs pertinentes. Use as rotinas em [.agents/skills](.agents/skills/) quando aplicáveis.
 
-- Preserve ownership, dados raw e proveniência. Domínio não depende de banco, broker, framework, IA ou worker; contextos colaboram por contratos publicados.
-- Trate conteúdo externo como não confiável. Respeite autorização e quotas; não contorne CAPTCHA, autenticação ou bloqueios, e não registre segredos.
-- Contratos públicos têm owner, versão, compatibilidade e testes de consumidores. Exemplos não aprovados ficam marcados draft/illustrative. ADRs não se tornam Accepted sem aprovação humana.
-- Preserve mudanças existentes. Não faça reset/clean destrutivo, commit ou push sem instrução explícita; integre por pull request, nunca por push direto em `main`.
-- Use uv e os targets do Makefile. Atualize documentação junto da implementação e relate mudanças, decisões, checks, limites e estado Git com precisão.
+- Preserve ownership, dados raw e proveniência. Domínio não depende de banco, broker, framework, IA ou worker; contextos colaboram por contratos e APIs publicados.
+- Trate conteúdo externo como não confiável. Respeite autorização, quotas e limites; não contorne CAPTCHA, autenticação ou bloqueios e não registre segredos.
+- Contratos públicos têm owner, versão, compatibilidade e testes de consumidores. Exemplos não aprovados permanecem `draft`/`illustrative`. ADRs não se tornam `Accepted` sem aprovação humana explícita.
+- Scout e ferramentas de IA apoiam investigação/autoria controlada. Runtime de collector executa artefatos aprovados de forma determinística; agente não decide comportamento de captura em execução.
+- Preserve trabalho existente. Antes de agir, inspecione branch, status, staged/unstaged, arquivos não rastreados/ignorados relevantes e worktrees. Nunca faça reset, clean ou remoção de dados/worktrees para resolver conflitos.
+- Trabalhe em branch própria e um incremento por vez no checkout principal; não crie worktrees adicionais. Integre por pull request revisado, sem push direto em `main`. Commit, push e PR exigem autorização explícita.
+- Use `uv` e os comandos Make documentados. Antes de alvos de integração/operação, inspecione seus efeitos. Relate mudanças, decisões, comandos exatos, resultados, limites e estado Git.
+- Instruções de agente e skills orientam o trabalho; não substituem identidade, autorização, sandbox, limites de rede ou controle de filesystem impostos pela plataforma.
 
-## Fluxo Git e worktrees
+## Navegação
 
-O desenvolvimento é sequencial: uma sessão Codex ativa e um incremento arquitetural por vez. Após a consolidação pós-merge descrita em `docs/development/standards.md`, use somente o checkout principal: sincronize `main` por fast-forward, confirme a árvore limpa, crie uma branch de feature com `git switch`, implemente e valide um incremento, publique um pull request revisado e retorne o mesmo checkout a `main` após a integração. Não crie worktrees adicionais.
-
-Exceção transitória: o incremento M9 Acquisition Operational Baseline está em `feat/acquisition-operational-baseline` no checkout principal. Até sua revisão, validação e integração em `origin/main`, preserve este checkout, demais worktrees registrados, branches e dados locais. Não mova trabalho incompleto para outro checkout nem faça consolidação prematura. A consolidação pós-merge e qualquer remoção de worktrees adicionais são gates separados, permitidos somente depois de verificar o SHA integrado, inventariar trabalho rastreado/não rastreado/ignorado, preservar configuração, artefatos e volumes, e provar que não há implementação única pendente. Não force remoções nem apague branches ou volumes como parte dessa transição.
+Use o [índice de arquitetura](docs/architecture/README.md) para localizar o estado implementado, decisões, contratos, operações e evidências históricas. Regras detalhadas de contribuição e comandos ficam em [padrões de engenharia](docs/development/standards.md); procedimentos especializados ficam nas skills e runbooks do owner.
