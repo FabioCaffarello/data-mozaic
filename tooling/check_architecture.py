@@ -363,6 +363,8 @@ SCOUT_DOMAIN_FORBIDDEN = {
     "pathlib",
     "os",
 }
+PRODUCTION_ROOTS = set(INTERNAL_ROOTS) - {"tooling"}
+ACCEPTANCE_MODULE_SEGMENTS = {"tests", "integration_tests"}
 
 
 def module_name(path: Path, root: Path, prefix: str) -> str:
@@ -419,6 +421,23 @@ def dependency_violations(imports: set[str], component: str, label: str) -> list
     return errors
 
 
+def acceptance_import_violations(imports: set[str], label: str) -> list[str]:
+    """Reject literal production imports of first-party acceptance packages."""
+    errors = []
+    for imported in sorted(imports):
+        parts = imported.split(".")
+        first_party_acceptance = parts[0] == "tests" or (
+            parts[0] in PRODUCTION_ROOTS
+            and any(part in ACCEPTANCE_MODULE_SEGMENTS for part in parts[1:])
+        )
+        if first_party_acceptance:
+            errors.append(
+                f"{label}: ARCH-ACCEPTANCE-IMPORT-001: production module may not "
+                f"import acceptance package {imported}"
+            )
+    return errors
+
+
 def violations() -> list[str]:
     errors = []
     for source_root, prefix in SOURCE_ROOTS:
@@ -435,19 +454,17 @@ def violations() -> list[str]:
             except SyntaxError as error:
                 errors.append(f"{path.relative_to(ROOT)}:{error.lineno}: {error.msg}")
                 continue
-            errors.extend(
-                dependency_violations(
-                    imported_modules(tree, current),
-                    component,
-                    str(path.relative_to(ROOT)),
-                )
-            )
+            imports = imported_modules(tree, current)
+            label = str(path.relative_to(ROOT))
+            errors.extend(dependency_violations(imports, component, label))
+            if prefix != "tooling":
+                errors.extend(acceptance_import_violations(imports, label))
             if current == "scout.domain":
-                for imported in imported_modules(tree, current):
+                for imported in imports:
                     root_name = imported.split(".", 1)[0]
                     if root_name in SCOUT_DOMAIN_FORBIDDEN:
                         errors.append(
-                            f"{path.relative_to(ROOT)}: domain imports forbidden infrastructure {root_name}"
+                            f"{label}: domain imports forbidden infrastructure {root_name}"
                         )
     return errors
 
