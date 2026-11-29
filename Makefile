@@ -28,7 +28,10 @@ format-check:
 	uv run --locked ruff format --check tooling tests apps/scout apps/collector-engineering apps/workers/scrapy-collector apps/execution-coordination apps/acquisition-output apps/acquisition-application apps/acquisition-lifecycle apps/work-intake libs/python/bot-build libs/python/observability libs/python/contract-resolution
 
 docs-check:
-	uv run --locked python tooling/check_docs.py
+	uv run --locked python tooling/check_docs.py --snapshot candidate
+
+adr-check:
+	uv run --locked python tooling/check_adrs.py
 
 migration-check:
 	uv run --locked python tooling/check_migrations.py
@@ -38,6 +41,8 @@ naming-check:
 
 architecture-check:
 	uv run --locked python tooling/check_architecture.py
+
+governance-check: docs-check adr-check naming-check architecture-check
 
 test-libraries:
 	uv run --locked --package mozaic-observability python -m unittest discover -s libs/python/observability/tests -v
@@ -386,7 +391,7 @@ execution-coordination-protected-e2e:
 test:
 	uv run --locked python -m unittest discover -s tests -v
 
-check: lock-check lint format-check docs-check migration-check naming-check architecture-check artifact-custody-go-format-check artifact-custody-go-vet artifact-custody-go-test acquisition-gateway-go-format-check acquisition-gateway-go-vet acquisition-gateway-go-test test-libraries test-scrapy-collector collector-live-admission-tests execution-coordination-tests acquisition-output-tests acquisition-application-tests acquisition-lifecycle-tests work-intake-tests test
+check: lock-check lint format-check migration-check governance-check artifact-custody-go-format-check artifact-custody-go-vet artifact-custody-go-test acquisition-gateway-go-format-check acquisition-gateway-go-vet acquisition-gateway-go-test test-libraries test-scrapy-collector collector-live-admission-tests execution-coordination-tests acquisition-output-tests acquisition-application-tests acquisition-lifecycle-tests work-intake-tests test
 
 hooks-install: sync
 	uv run --locked pre-commit install --hook-type pre-commit

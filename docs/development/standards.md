@@ -14,11 +14,34 @@ O projeto raiz é um projeto de ferramentas não publicável e membro raiz do wo
 |---|---|
 | `make sync` | sincroniza dependências de desenvolvimento com `uv.lock`, sem atualizá-lo |
 | `make check` | verifica lock, lint e formato Ruff, documentação, migrations, naming, dependências de arquitetura e testes offline |
+| `make governance-check` | compõe documentação por snapshot candidate, integridade ADR, naming e dependências de arquitetura |
 | `make hooks-install` | sincroniza e instala o hook Git de pre-commit localmente |
 | `make pre-commit` | sincroniza e executa hooks sobre arquivos rastreados |
 | `make ci` | sincroniza e executa `make check`, como no GitHub Actions |
 
 Depois de alterar dependências ou membros, execute `uv lock` e inclua `pyproject.toml` e `uv.lock` no PR. O hook pre-commit local chama `make check`; o hook commit-msg e o CI também validam Conventional Commit com scope explícito. O CI executa `make ci` em PRs e em pushes para `main`, com token somente de leitura, sem depender de PostgreSQL ou Docker. Integração PostgreSQL fica no target opt-in `make test-integration`. Os checks não validam a sintaxe de Mermaid nem links externos. `make pre-commit` considera arquivos rastreados; antes do primeiro commit o hook `always_run` executa os checks do repositório.
+
+## Fitness functions de governança
+
+`make governance-check` é a entrada local para regras determinísticas. Ele também faz parte de `make check`, que é chamado pelo CI; não existe job de governança duplicado. A tabela separa regra bloqueante já aplicada de revisão humana e limites de análise.
+
+| Regra | Autoridade e escopo | Entrada e comando | Classe e limite |
+|---|---|---|---|
+| `DOC-SNAPSHOT-001` | Links locais e fences dos Markdown de raiz e `docs/`; paths de destino pertencem ao snapshot selecionado. | `make docs-check` usa `python tooling/check_docs.py --snapshot candidate`; candidate lê paths e conteúdo staged do índice Git. | **Bloqueante** em candidate/CI. `--snapshot committed` lê `HEAD`. `--snapshot worktree` é preview local que inclui arquivos untracked/ignored e não é prova do conteúdo publicável. Links a headings/anchors e URLs externas não são validados; links locais fora do repositório falham. |
+| `ADR-IDENTITY-*`, `ADR-STATUS-*`, `ADR-INDEX-*` | Convenções em `docs/architecture/decisions/README.md` e `template.md`: ID numérico no nome/título, status explícito e linha de índice correspondente. | `make adr-check` / `tooling/check_adrs.py`. | **Bloqueante** para identidade/status/index. Aceita apenas os quatro estados do template; nunca muda status. Aprovação de Accepted continua **revisão humana** e não é inferida nem validada por este checker. |
+| `ARCH-ACCEPTANCE-IMPORT-001` | Root `AGENTS.md` e documentação de arquitetura distinguem código de produto de tooling e acceptance. | AST dos imports Python literais nas raízes de produção registradas por `tooling/check_architecture.py`. | **Bloqueante** para imports estáticos de `tests.*`, módulos internos com segmento `tests` ou `integration_tests`; diagnostic inclui arquivo e módulo importado. Não cobre import dinâmico, string/reflection, subprocess, configuração, execução runtime nem pacotes fora das raízes registradas. |
+| Allowlist Python existente | `tooling/check_architecture.py` e o mapa de dependências mantido ali definem arestas internas permitidas para os módulos Python registrados. | `make architecture-check`; AST de imports diretos. | **Bloqueante** para arestas internas não classificadas/proibidas. Não é um grafo completo e não demonstra ownership de tabelas, chamadas runtime ou integração. Exceções de composição devem ter owner e justificativa no checker/revisão. |
+| Naming Python existente | [Convenções de nomenclatura](naming-conventions.md). | `make naming-check`; nomes de módulos nas raízes Python configuradas. | **Bloqueante** apenas para regras documentadas e raízes configuradas. Não renomeia paths existentes e não generaliza regras a contratos ou schemas. |
+| Contratos existentes | Schema e fixtures do owner em cada pacote/contexto; por exemplo, testes BC14, BC05, BC04 e resolução de contratos. | Testes dos respectivos componentes dentro de `make check`. | **Bloqueante** para os casos exercitados pelo consumidor. Não existe validador universal de lifecycle/compatibilidade; schema válido não prova compatibilidade end-to-end. |
+
+Semântica dos snapshots de documentação:
+
+- `candidate` (padrão CLI e usado por `make docs-check`) usa `git ls-files` e lê conteúdo do índice. Assim, uma página não staged ou um arquivo R0 local não pode tornar o candidate válido. Para testar uma nova página candidate, adicione-a ao índice de trabalho antes da validação; o checker não altera o índice.
+- `committed` lê apenas `HEAD` e serve para verificar a árvore commitada independentemente de alterações locais.
+- `worktree` lê os arquivos presentes no checkout, inclusive ignorados e untracked. Use apenas para visualizar o estado local; uma aprovação nesse modo não equivale a validação candidate.
+- No checkout CI, `candidate` representa o índice preparado pelo checkout do commit/merge request. `make check` também executa os testes focused de documentação, ADR e arquitetura através do target `test`.
+
+Limites de dependência: o check de arquitetura examina imports estáticos Python nas raízes explicitamente listadas e as arestas first-party mantidas no allowlist. Imports Python calculados em runtime, plugins, `importlib`, `__import__`, subprocess e dependências via configuração não são resolvidos. O novo limite produção→acceptance também é apenas Python. Go continua coberto por compilação/testes dos módulos existentes, sem classificação de imports de acceptance; build tags e módulos fora da matriz podem alterar a compilação. Não há workspace Rust neste snapshot. Código gerado dentro de uma raiz Python é analisado como Python comum; a ferramenta não sabe sua proveniência. Não se afirma completude estática ou dinâmica.
 
 CI futura deve acrescentar checagens de tipos, compatibilidade de contratos e consumidores, state ownership, auditoria de dependências, segurança, build e proveniência de release quando existirem componentes para tal. O checker atual cobre imports estáticos diretos nos módulos Python registrados; ele não prova dependências dinâmicas nem ownership em runtime. Filtrar por componentes alterados e dependentes somente quando houver grafo confiável. Integração cobre broker/DB/storage reais em ambiente controlado; E2E usa fonte de teste autorizada. Fault injection cobre duplicação, expiração, crash e efeitos parciais. Sem metas de coverage arbitrárias.
 
