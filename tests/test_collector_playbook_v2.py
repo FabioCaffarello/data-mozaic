@@ -179,17 +179,22 @@ class CapturePlaybookV2Tests(unittest.TestCase):
                 self.parsed.document["source"],
                 self.parsed.document["budgets"],
             )
-            with self.assertRaisesRegex(RuntimeFailure, "JSON_DOCUMENT_INVALID"):
-                select_json_records(
-                    context,
-                    {
-                        "body": b'{"items":[{"id":"first","id":"second"}]}',
-                        "evidence_ref": "e-json",
-                    },
-                    array_path="/items/*",
-                    max_matches=10,
-                    evidence_refs=["e-json"],
-                )
+            for body in (
+                b'{"items":[{"id":"first","id":"second"}]}',
+                b'{"items":[',
+            ):
+                with (
+                    self.subTest(body=body),
+                    self.assertRaises(RuntimeFailure) as raised,
+                ):
+                    select_json_records(
+                        context,
+                        {"body": body, "evidence_ref": "e-json"},
+                        array_path="/items/*",
+                        max_matches=10,
+                        evidence_refs=["e-json"],
+                    )
+                self.assertEqual("JSON_DOCUMENT_INVALID", raised.exception.code)
             self.assertEqual(
                 [],
                 select_json_records(
