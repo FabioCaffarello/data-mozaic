@@ -295,6 +295,7 @@ jobs:
             fi
           fi
       - name: Upload Linux release candidate bundle
+        id: upload_scout_release
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: scout-broker-linux-amd64-${{ github.event.pull_request.head.sha || github.sha }}
@@ -303,11 +304,32 @@ jobs:
             ${{ runner.temp }}/scout-release-${{ github.run_id }}-${{ github.run_attempt }}/release-evidence.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Validate uploaded release artifact identity
+        env:
+          ARTIFACT_ID: ${{ steps.upload_scout_release.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.upload_scout_release.outputs.artifact-digest }}
+          ARTIFACT_NAME: scout-broker-linux-amd64-${{ github.event.pull_request.head.sha || github.sha }}
+          WORKFLOW_RUN_ID: ${{ github.run_id }}
+          WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "upload did not return one valid artifact ID; refusing ambiguous download" >&2
+            exit 1
+          fi
+          if [[ ! "$ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "upload did not return a valid artifact SHA-256 digest" >&2
+            exit 1
+          fi
+          printf 'artifact_id=%s artifact_name=%s archive_sha256=%s workflow_run_id=%s workflow_run_attempt=%s\n' \
+            "$ARTIFACT_ID" "$ARTIFACT_NAME" "$ARTIFACT_DIGEST" \
+            "$WORKFLOW_RUN_ID" "$WORKFLOW_RUN_ATTEMPT"
       - name: Download the distributed bundle for independent re-verification
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: scout-broker-linux-amd64-${{ github.event.pull_request.head.sha || github.sha }}
+          artifact-ids: ${{ steps.upload_scout_release.outputs.artifact-id }}
           path: ${{ runner.temp }}/scout-release-${{ github.run_id }}-${{ github.run_attempt }}/downloaded
+          digest-mismatch: error
       - name: Verify the exact downloaded artifact
         env:
           SCOUT_RELEASE_ROOT: ${{ runner.temp }}/scout-release-${{ github.run_id }}-${{ github.run_attempt }}
