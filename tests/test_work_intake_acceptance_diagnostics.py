@@ -63,6 +63,13 @@ class WorkIntakeAcceptanceDiagnosticTests(unittest.TestCase):
 
         self.assertEqual(_worker_failure_diagnostic(error), diagnostic)
 
+    def test_failure_record_parses_status_json_with_trailing_wrapper_output(self):
+        diagnostic = "[GATEWAY_EVIDENCE_INVALID] media type rejected"
+        error = _wrapped_failure(_status_record(diagnostic))
+        error.args = (f"{error.args[0]}\r\nwrapper cleanup detail",)
+
+        self.assertEqual(_worker_failure_diagnostic(error), diagnostic)
+
     def test_failure_record_keeps_legacy_unwrapped_stdout_compatibility(self):
         error = RuntimeError(
             "compiled Scrapy live BotBuild failed: "
@@ -76,9 +83,9 @@ class WorkIntakeAcceptanceDiagnosticTests(unittest.TestCase):
 
     def test_failure_record_rejects_unrecognized_trailing_text(self):
         error = _wrapped_failure(
-            _status_record("[JSON_DOCUMENT_INVALID] parser detail")
+            _status_record("[JSON_DOCUMENT_INVALID] parser detail").rstrip()
+            + " garbage"
         )
-        error = RuntimeError(str(error) + " unexpected-wrapper-data")
 
         self.assertIsNone(_worker_failure_diagnostic(error))
 

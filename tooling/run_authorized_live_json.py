@@ -840,18 +840,15 @@ def _worker_failure_diagnostic(error: RuntimeError) -> str | None:
     if stdout_start >= 0:
         tail_and_stderr = detail[stdout_start + len(stdout_marker) :]
         tail_match = re.match(
-            r"(?P<literal>'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\") "
-            r"stderr_tail=(?P<stderr_literal>'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\")\Z",
+            r"(?P<literal>'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\")",
             tail_and_stderr,
         )
         if tail_match is not None:
             try:
                 stdout_tail = ast.literal_eval(tail_match.group("literal"))
-                stderr_tail = ast.literal_eval(tail_match.group("stderr_literal"))
             except (SyntaxError, ValueError):
                 stdout_tail = None
-                stderr_tail = None
-            if isinstance(stdout_tail, str) and isinstance(stderr_tail, str):
+            if isinstance(stdout_tail, str):
                 detail = stdout_tail
 
     decoder = json.JSONDecoder()
