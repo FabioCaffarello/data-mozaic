@@ -18,6 +18,9 @@ O projeto raiz é um projeto de ferramentas não publicável e membro raiz do wo
 | `make hooks-install` | sincroniza e instala o hook Git de pre-commit localmente |
 | `make pre-commit` | sincroniza e executa hooks sobre arquivos rastreados |
 | `make ci` | sincroniza e executa `make check`, como no GitHub Actions |
+| `make preflight` | diagnostica ferramentas/arquivos para a capability governance sem executar os checks |
+
+O [guia de ambiente de desenvolvimento](environment-preflight.md) documenta capabilities específicas (`python-development`, `go-development`, `local-infrastructure` e `controlled-acquisition`), evidência de suporte e efeitos da seleção de comandos Make em `config/development/command-capabilities.json`. A seleção não executa esses comandos. O preflight usa apenas consultas de versão limitadas e presença de arquivos; arquivos `.env` nunca são lidos.
 
 Depois de alterar dependências ou membros, execute `uv lock` e inclua `pyproject.toml` e `uv.lock` no PR. O hook pre-commit local chama `make check`; o hook commit-msg e o CI também validam Conventional Commit com scope explícito. O CI executa `make ci` em PRs e em pushes para `main`, com token somente de leitura, sem depender de PostgreSQL ou Docker. Integração PostgreSQL fica no target opt-in `make test-integration`. Os checks não validam a sintaxe de Mermaid nem links externos. `make pre-commit` considera arquivos rastreados; antes do primeiro commit o hook `always_run` executa os checks do repositório.
 
