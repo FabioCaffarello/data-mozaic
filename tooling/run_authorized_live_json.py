@@ -835,6 +835,22 @@ def _run_operator_workflow(
 def _worker_failure_diagnostic(error: RuntimeError) -> str | None:
     """Read the generated worker's final status record from captured output."""
     detail = str(error)
+    stdout_marker = "stdout_tail="
+    stdout_start = detail.find(stdout_marker)
+    if stdout_start >= 0:
+        tail_and_stderr = detail[stdout_start + len(stdout_marker) :]
+        tail_match = re.match(
+            r"(?P<literal>'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\")",
+            tail_and_stderr,
+        )
+        if tail_match is not None:
+            try:
+                stdout_tail = ast.literal_eval(tail_match.group("literal"))
+            except (SyntaxError, ValueError):
+                stdout_tail = None
+            if isinstance(stdout_tail, str):
+                detail = stdout_tail
+
     decoder = json.JSONDecoder()
     for line in reversed(detail.splitlines()):
         marker = line.find('{"diagnostic":')

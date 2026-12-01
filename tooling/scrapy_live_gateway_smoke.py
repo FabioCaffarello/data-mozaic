@@ -99,8 +99,20 @@ def _execute_build(build: Path, output: Path) -> None:
             timeout=45,
         )
         if result.returncode != 0:
+            stdout = (
+                "<not captured>"
+                if result.stdout is None
+                else result.stdout[-1000:] or "<empty>"
+            )
+            stderr = (
+                "<not captured>"
+                if result.stderr is None
+                else result.stderr[-1000:] or "<empty>"
+            )
             raise SystemExit(
-                f"compiled Scrapy live BotBuild failed: {result.stdout[-1000:]} {result.stderr[-1000:]}"
+                "compiled Scrapy live BotBuild failed "
+                f"(stage=bot-execution, exit_code={result.returncode}): "
+                f"stdout_tail={stdout!r} stderr_tail={stderr!r}"
             )
     finally:
         _make_harness_output_removable(output)
