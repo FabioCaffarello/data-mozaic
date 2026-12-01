@@ -106,6 +106,10 @@ O [roadmap pós-S1](../roadmap/implementation.md) resume o estado por incremento
 71. [ADR 034 — Gateway evidence body release](decisions/034-gateway-evidence-body-release.md)
 72. [M9 Acquisition Operational Baseline — implementation evidence](assessments/acquisition-operational-baseline-2026-11-27.md)
 
+## Structural rebaseline continuation
+
+[R2.3.1 Structural Foundation Assessment](assessments/rebaseline-r0/r23/00-executive-assessment.md) records the verified configuration, runtime/Compose, multilingual monorepo, tooling, documentation and agent-governance baseline and proposes a bounded R2.3 modernization sequence. It is a dated assessment, not an Accepted ADR or authorization to implement later increments. Local historical R0–R2.2 files that remain untracked are not canonical records.
+
 O [runbook das ferramentas HTTP](../operations/scout-authoring-tools.md) documenta a policy local e os limites do adapter experimental. O [runbook de CapturePlaybook drafts](../operations/capture-playbook-drafts.md) descreve o gerador BC15 e replay offline.
 
 O [runbook operacional de aquisição](../operations/acquisition-operational-baseline.md) documenta o desenvolvimento controlado, limites atuais, recovery e checklist futuro de onboarding de source.
