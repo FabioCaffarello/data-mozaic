@@ -52,6 +52,17 @@ class WorkIntakeAcceptanceDiagnosticTests(unittest.TestCase):
             "[JSON_DOCUMENT_INVALID] parser detail",
         )
 
+    def test_failure_record_parses_status_json_with_single_quoted_parser_detail(self):
+        diagnostic = (
+            "[GATEWAY_EVIDENCE_INVALID] gateway evidence metadata differs: "
+            "size=45; digest_match=True; fetch_id_present=True; "
+            "evidence_ref_present=True; media_type='text/plain'; "
+            "allowed=['application/pdf']"
+        )
+        error = _wrapped_failure(_status_record(diagnostic))
+
+        self.assertEqual(_worker_failure_diagnostic(error), diagnostic)
+
     def test_failure_record_keeps_legacy_unwrapped_stdout_compatibility(self):
         error = RuntimeError(
             "compiled Scrapy live BotBuild failed: "
