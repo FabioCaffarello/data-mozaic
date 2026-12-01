@@ -7,6 +7,8 @@ __pycache__/
 !.env.example
 !.env.mongodb.example
 !.env.artifact-custody.example
+!.env.execution-coordination.example
+!.env.work-intake.example
 .local/
 node_modules/
 target/
