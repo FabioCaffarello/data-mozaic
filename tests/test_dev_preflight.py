@@ -85,6 +85,7 @@ class DeveloperPreflightTests(unittest.TestCase):
         output="needed-tool 3.12.1",
         returncode=0,
         system="Linux",
+        machine="arm64",
         run=None,
     ):
         catalog = catalog or fixture_catalog()
@@ -109,6 +110,7 @@ class DeveloperPreflightTests(unittest.TestCase):
             which=which,
             run=run,
             system=lambda: system,
+            machine=lambda: machine,
         )
         return checks, which, run
 
