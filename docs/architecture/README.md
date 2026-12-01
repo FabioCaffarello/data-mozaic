@@ -24,6 +24,7 @@ As ADRs listadas no [registro de decisões](decisions/README.md) permanecem `Pro
 - [Visão e requisitos](platform.md), [bounded contexts e ownership](domain.md), [authoring e compilação](authoring.md), [execução e recovery](execution.md).
 - [Contratos e segurança](contracts-security.md), [bibliotecas](libraries.md), [monorepo](monorepo.md), [registro ADR](decisions/README.md).
 - [Desenvolvimento e verificações](../development/standards.md), [roadmap](../roadmap/implementation.md), [runbooks](../operations/).
+- [Configuração local por componente](../development/configuration.md) descreve os exemplos BC04/BC13 e a precedência observada em Make/processo; não define um schema global de runtime.
 - [Assessments históricos por incremento](assessments/) — relatórios datados preservam o snapshot e a evidência de cada implementação.
 
 O modelo Scout continua controlado por autorização e policy; o gate de autoria real por agente protegido permanece diferido. Acceptance determinística do runtime Scrapy não prova operação de fleet ou deployment produtivo.

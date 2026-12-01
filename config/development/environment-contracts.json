@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "contracts": [
+    {
+      "owner": "BC04 Execution Coordination",
+      "template": ".env.execution-coordination.example",
+      "settings": [
+        {
+          "key": "BC04_DATABASE_URL",
+          "consumer": "tooling/execution_coordination_reconcile.py",
+          "sensitivity": "database credential"
+        },
+        {
+          "key": "BC04_OWNER_DATABASE_URL",
+          "consumer": "tooling/execution_coordination_migrate.py",
+          "sensitivity": "database credential"
+        },
+        {
+          "key": "BC04_GRANT_KEY_ID",
+          "consumer": "tooling/execution_coordination_reconcile.py",
+          "sensitivity": "identifier"
+        },
+        {
+          "key": "BC04_GRANT_SIGNING_KEY",
+          "consumer": "tooling/execution_coordination_reconcile.py",
+          "sensitivity": "signing key"
+        }
+      ]
+    },
+    {
+      "owner": "BC13 Work Intake",
+      "template": ".env.work-intake.example",
+      "settings": [
+        {
+          "key": "WORK_INTAKE_DATABASE_URL",
+          "consumer": "tooling/run_authorized_live_json.py",
+          "sensitivity": "database credential"
+        },
+        {
+          "key": "WORK_INTAKE_OWNER_DATABASE_URL",
+          "consumer": "tooling/work_intake_migrate.py",
+          "sensitivity": "database credential"
+        },
+        {
+          "key": "WORK_INTAKE_APP_ROLE",
+          "consumer": "tooling/work_intake_migrate.py",
+          "sensitivity": "non-secret role name"
+        }
+      ]
+    }
+  ]
+}
