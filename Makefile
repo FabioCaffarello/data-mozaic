@@ -1,6 +1,7 @@
 .PHONY: raw-artifact-acquisition-acceptance raw-artifact-negative-acceptance acquisition-resource-benchmark acquisition-capabilities agent-to-raw-acceptance acquisition-operational-acceptance acquisition-operator-acceptance acquisition-inspect acquisition-preflight acquisition-release-evidence authorized-live-readiness-acceptance
 .PHONY: authorized-live-scenario work-intake-setup work-intake-migrate work-intake-postgres-tests work-intake-acceptance
 .PHONY: environment-contract-check
+.PHONY: compose-topology-check
 .PHONY: preflight
 COMPOSE_FILE := deployments/compose/postgres.compose.yaml
 MONGO_COMPOSE_FILE := deployments/compose/mongodb.compose.yaml
@@ -47,10 +48,13 @@ architecture-check:
 environment-contract-check:
 	uv run --locked python tooling/check_environment_contracts.py
 
+compose-topology-check:
+	uv run --locked python tooling/check_compose_topology.py
+
 preflight:
 	python3 tooling/dev_preflight.py --capability governance
 
-governance-check: docs-check adr-check naming-check architecture-check environment-contract-check
+governance-check: docs-check adr-check naming-check architecture-check environment-contract-check compose-topology-check
 
 test-libraries:
 	uv run --locked --package mozaic-observability python -m unittest discover -s libs/python/observability/tests -v
