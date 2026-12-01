@@ -705,6 +705,7 @@ dev = [
     { name = "jsonschema", extra = ["format"] },
     { name = "pre-commit" },
     { name = "psycopg", extra = ["binary"] },
+    { name = "pyyaml" },
     { name = "ruff" },
 ]
 
@@ -716,6 +717,7 @@ dev = [
     { name = "jsonschema", extras = ["format"], specifier = ">=4.23,<5" },
     { name = "pre-commit", specifier = ">=4.5,<5" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
+    { name = "pyyaml", specifier = ">=6,<7" },
     { name = "ruff", specifier = ">=0.14,<1" },
 ]
 

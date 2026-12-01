@@ -396,5 +396,519 @@
       "safe_default_policy": "Review the selected subcommand and arguments; UNKNOWN effects are never preflight-executable.",
       "sources": ["Makefile", "tooling/acquisition_release_evidence.py"]
     }
+,
+    {
+      "id": "acquisition-output-mongo-up",
+      "command": "make acquisition-output-mongo-up",
+      "target": "acquisition-output-mongo-up",
+      "purpose": "Starts MongoDB, waits for health, then runs the replica-set and application-user initializer.",
+      "owner": "BC05 Acquisition Output",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make",
+        "uv",
+        "python3"
+      ],
+      "configuration": [
+        ".env.mongodb"
+      ],
+      "services": [
+        "MongoDB",
+        "MongoDB initialization utility"
+      ],
+      "effects": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_PERSISTENT_WRITE",
+        "DATABASE_MUTATION",
+        "NETWORK_ACCESS",
+        "CREDENTIAL_OR_PRIVILEGED_ACTION"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Creates or updates named MongoDB volume contents and persistent replica-set/user state; may pull an image.",
+      "destructive_potential": "NONE by this recipe; normal down retains the volume.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Run only for the intended local/test data set after reviewing non-secret configuration.",
+      "sources": [
+        "Makefile",
+        "deployments/compose/mongodb.compose.yaml"
+      ]
+    },
+    {
+      "id": "acquisition-output-mongo-status",
+      "command": "make acquisition-output-mongo-status",
+      "target": "acquisition-output-mongo-status",
+      "purpose": "Queries the local Docker daemon for service status; it does not query MongoDB.",
+      "owner": "BC05 Acquisition Output",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make"
+      ],
+      "configuration": [
+        ".env.mongodb"
+      ],
+      "services": [
+        "MongoDB Compose services"
+      ],
+      "effects": [
+        "READ_ONLY"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "No persistent data changes identified.",
+      "destructive_potential": "NONE.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Safe for status inspection; does not prove database readiness.",
+      "sources": [
+        "Makefile",
+        "deployments/compose/mongodb.compose.yaml"
+      ]
+    },
+    {
+      "id": "acquisition-output-mongo-down",
+      "command": "make acquisition-output-mongo-down",
+      "target": "acquisition-output-mongo-down",
+      "purpose": "Stops the Compose project; the recipe does not request volume removal.",
+      "owner": "BC05 Acquisition Output",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make"
+      ],
+      "configuration": [
+        ".env.mongodb"
+      ],
+      "services": [
+        "MongoDB Compose services"
+      ],
+      "effects": [
+        "SERVICE_LIFECYCLE"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Containers stop; named MongoDB data is retained.",
+      "destructive_potential": "Stops services other local workflows may use.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Check whether other work depends on the project before stopping it.",
+      "sources": [
+        "Makefile",
+        "deployments/compose/mongodb.compose.yaml"
+      ]
+    },
+    {
+      "id": "acquisition-output-mongo-tests",
+      "command": "make acquisition-output-mongo-tests",
+      "target": "acquisition-output-mongo-tests",
+      "purpose": "Starts/provisions the replica set through prerequisites and runs BC05 integration tests.",
+      "owner": "BC05 Acquisition Output",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make",
+        "uv",
+        "python3"
+      ],
+      "configuration": [
+        ".env.mongodb"
+      ],
+      "services": [
+        "MongoDB",
+        "MongoDB initialization utility",
+        "BC05 integration tests"
+      ],
+      "effects": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_PERSISTENT_WRITE",
+        "DATABASE_MUTATION",
+        "NETWORK_ACCESS",
+        "CREDENTIAL_OR_PRIVILEGED_ACTION"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Writes test/application data to the configured persistent MongoDB volume; may build/pull test images and populate local tooling caches.",
+      "destructive_potential": "Mutates the configured database; it is not an isolated temporary database by default.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Run only when the selected MongoDB instance is intended for test writes.",
+      "sources": [
+        "Makefile",
+        "deployments/compose/mongodb.compose.yaml",
+        "apps/acquisition-output/integration_tests/test_mongodb_store.py"
+      ]
+    },
+    {
+      "id": "artifact-custody-up",
+      "command": "make artifact-custody-up",
+      "target": "artifact-custody-up",
+      "purpose": "Bootstraps local BC06 PostgreSQL roles, starts RustFS, provisions object storage, applies BC06 migrations, then starts the API.",
+      "owner": "BC06 Artifact Custody",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make",
+        "uv",
+        "python3"
+      ],
+      "configuration": [
+        ".env.artifact-custody",
+        ".env"
+      ],
+      "services": [
+        "PostgreSQL",
+        "RustFS",
+        "BC06 migration utility",
+        "BC06 API"
+      ],
+      "effects": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_PERSISTENT_WRITE",
+        "DATABASE_MUTATION",
+        "NETWORK_ACCESS",
+        "CREDENTIAL_OR_PRIVILEGED_ACTION"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Creates/starts services and may write PostgreSQL roles/schema and RustFS bucket/object metadata; named data persists.",
+      "destructive_potential": "Changes local database roles/schema and object-store configuration.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Explicit operation only; verify the PostgreSQL project and BC06 env selection before running.",
+      "sources": [
+        "Makefile",
+        "deployments/compose/artifact-custody.compose.yaml",
+        "tooling/artifact_custody_local_setup.py"
+      ]
+    },
+    {
+      "id": "artifact-custody-status",
+      "command": "make artifact-custody-status",
+      "target": "artifact-custody-status",
+      "purpose": "Queries local Docker service status.",
+      "owner": "BC06 Artifact Custody",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make"
+      ],
+      "configuration": [
+        ".env.artifact-custody"
+      ],
+      "services": [
+        "BC06 Compose services"
+      ],
+      "effects": [
+        "READ_ONLY"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "No persistent data changes identified.",
+      "destructive_potential": "NONE.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Status inspection only; does not prove API or object-store readiness.",
+      "sources": [
+        "Makefile",
+        "deployments/compose/artifact-custody.compose.yaml"
+      ]
+    },
+    {
+      "id": "artifact-custody-down",
+      "command": "make artifact-custody-down",
+      "target": "artifact-custody-down",
+      "purpose": "Stops the BC06 Compose project; normal recipe retains named volumes.",
+      "owner": "BC06 Artifact Custody",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make"
+      ],
+      "configuration": [
+        ".env.artifact-custody"
+      ],
+      "services": [
+        "RustFS",
+        "BC06 API"
+      ],
+      "effects": [
+        "SERVICE_LIFECYCLE"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Stops containers; RustFS volume and PostgreSQL state remain.",
+      "destructive_potential": "Can interrupt BC06 consumers.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Check for active integration or operational workflows before stopping.",
+      "sources": [
+        "Makefile",
+        "deployments/compose/artifact-custody.compose.yaml"
+      ]
+    },
+    {
+      "id": "artifact-custody-reconcile",
+      "command": "make artifact-custody-reconcile",
+      "target": "artifact-custody-reconcile",
+      "purpose": "Runs the BC06 reconciliation utility under the operations profile.",
+      "owner": "BC06 Artifact Custody",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make"
+      ],
+      "configuration": [
+        ".env.artifact-custody"
+      ],
+      "services": [
+        "BC06 PostgreSQL",
+        "RustFS",
+        "reconciliation utility"
+      ],
+      "effects": [
+        "DATABASE_MUTATION",
+        "LOCAL_PERSISTENT_WRITE",
+        "NETWORK_ACCESS",
+        "CREDENTIAL_OR_PRIVILEGED_ACTION"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Reads custody metadata and object state and may update durable reconciliation state.",
+      "destructive_potential": "Operational state mutation; exact repair scope depends on discovered inconsistencies.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Run only under the BC06 reconciliation runbook and after confirming target local services.",
+      "sources": [
+        "Makefile",
+        "deployments/compose/artifact-custody.compose.yaml"
+      ]
+    },
+    {
+      "id": "artifact-custody-recovery-tests",
+      "command": "make artifact-custody-recovery-tests",
+      "target": "artifact-custody-recovery-tests",
+      "purpose": "Starts BC06 infrastructure as a prerequisite and runs the tests profile.",
+      "owner": "BC06 Artifact Custody",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make"
+      ],
+      "configuration": [
+        ".env.artifact-custody",
+        ".env"
+      ],
+      "services": [
+        "PostgreSQL",
+        "RustFS",
+        "BC06 recovery test harness"
+      ],
+      "effects": [
+        "SERVICE_LIFECYCLE",
+        "DATABASE_MUTATION",
+        "LOCAL_PERSISTENT_WRITE",
+        "NETWORK_ACCESS",
+        "CREDENTIAL_OR_PRIVILEGED_ACTION"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Creates and mutates recovery test records and temporary object data in configured stores.",
+      "destructive_potential": "Writes persistent test data; database/objects are not automatically reset.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Run only against intended test-scoped local infrastructure.",
+      "sources": [
+        "Makefile",
+        "deployments/compose/artifact-custody.compose.yaml"
+      ]
+    },
+    {
+      "id": "scout-http-e2e",
+      "command": "make scout-http-e2e",
+      "target": "scout-http-e2e",
+      "purpose": "Runs the Scout HTTP/DNS acceptance against the configured PostgreSQL and generated Compose fixtures, then attempts fixture cleanup.",
+      "owner": "BC14 Scout",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make",
+        "uv",
+        "python3"
+      ],
+      "configuration": [
+        ".env"
+      ],
+      "services": [
+        "PostgreSQL",
+        "Squid",
+        "HTTPS fixture",
+        "DNS fixture",
+        "blocked sink"
+      ],
+      "effects": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_EPHEMERAL_WRITE",
+        "LOCAL_PERSISTENT_WRITE",
+        "DATABASE_MUTATION",
+        "NETWORK_ACCESS"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Creates temporary config/certificates, writes Scout test state under .local and changes the configured test database; PostgreSQL is started separately by CI or an operator.",
+      "destructive_potential": "Uses configured database and Docker daemon; E2E network is declared internal:false.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Use the local test database and inspect cleanup failures; this target is not an egress sandbox.",
+      "sources": [
+        "Makefile",
+        "tooling/run_scout_http_e2e.py",
+        "deployments/compose/scout-http-e2e.compose.yaml"
+      ]
+    },
+    {
+      "id": "scout-dns-adversarial-check",
+      "command": "make scout-dns-adversarial-check",
+      "target": "scout-dns-adversarial-check",
+      "purpose": "Runs the Scout E2E DNS adversarial suite with temporary Compose fixtures and cleanup.",
+      "owner": "BC14 Scout",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make",
+        "uv",
+        "python3"
+      ],
+      "configuration": [
+        ".env"
+      ],
+      "services": [
+        "PostgreSQL",
+        "Squid",
+        "HTTPS fixture",
+        "DNS fixture",
+        "blocked sink"
+      ],
+      "effects": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_EPHEMERAL_WRITE",
+        "LOCAL_PERSISTENT_WRITE",
+        "DATABASE_MUTATION",
+        "NETWORK_ACCESS"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Creates temporary fixture inputs, writes Scout test state and changes the configured test database.",
+      "destructive_potential": "Uses configured database and Docker daemon; E2E network is declared internal:false.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Use only with the intended local test database; this target validates specific DNS/proxy behavior, not general egress denial.",
+      "sources": [
+        "Makefile",
+        "tooling/run_scout_http_e2e.py",
+        "deployments/compose/scout-http-e2e.compose.yaml"
+      ]
+    },
+    {
+      "id": "scout-sandbox-check",
+      "command": "make scout-sandbox-check",
+      "target": "scout-sandbox-check",
+      "purpose": "Renders config quietly, starts Squid, runs a probe container, then attempts cleanup.",
+      "owner": "BC14 Scout",
+      "capabilities": [
+        "local-infrastructure"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make",
+        "uv",
+        "python3"
+      ],
+      "configuration": [],
+      "services": [
+        "Squid",
+        "network sandbox probe"
+      ],
+      "effects": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_EPHEMERAL_WRITE",
+        "NETWORK_ACCESS"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Creates temporary Docker containers and networks; no named volume is declared.",
+      "destructive_potential": "Exercises network behavior through the local Docker daemon.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Opt-in security check; investigate failures and cleanup status before reusing a project.",
+      "sources": [
+        "Makefile",
+        "tooling/check_scout_sandbox.py",
+        "deployments/compose/scout-tool-sandbox.compose.yaml"
+      ]
+    },
+    {
+      "id": "acquisition-live-gateway-container-smoke",
+      "command": "make acquisition-live-gateway-container-smoke",
+      "target": "acquisition-live-gateway-container-smoke",
+      "purpose": "Builds and starts the controlled Gateway/source and test-profile worker, exercises delegated fetch and worker direct-route denial, then attempts cleanup.",
+      "owner": "BC10 Acquisition Gateway",
+      "capabilities": [
+        "controlled-acquisition"
+      ],
+      "prerequisites": [
+        "docker",
+        "docker-compose",
+        "make",
+        "uv",
+        "python3"
+      ],
+      "configuration": [],
+      "services": [
+        "Acquisition Gateway",
+        "controlled source fixture",
+        "test-profile Scrapy worker"
+      ],
+      "effects": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_PERSISTENT_WRITE",
+        "NETWORK_ACCESS"
+      ],
+      "network_behavior": "Uses local Docker service/network APIs; no external endpoint is targeted by the documented fixture workflow.",
+      "persistent_side_effects": "Creates test configuration/capability material and may write Gateway state in the Compose named volume.",
+      "destructive_potential": "NONE against application databases; Docker and a named local state volume are used.",
+      "privileges": "Docker daemon access; configured component credentials where applicable.",
+      "ci_applicability": "Used by local integration/acceptance workflows; the related workflow is exercised by a dedicated CI job.",
+      "safe_default_policy": "Run only as the controlled fixture test; this does not authorize live source acquisition.",
+      "sources": [
+        "Makefile",
+        "tooling/acquisition_live_gateway_smoke.py",
+        "deployments/compose/acquisition-live.compose.yaml"
+      ]
+    }
   ]
 }

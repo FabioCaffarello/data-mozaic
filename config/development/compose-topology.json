@@ -1,0 +1,1150 @@
+{
+  "schema_version": 1,
+  "scope": "Tracked Compose source topology only; this catalog does not assert successful runtime startup or prove network behavior.",
+  "compose_files": [
+    {
+      "id": "postgres-development",
+      "path": "deployments/compose/postgres.compose.yaml",
+      "owner": "BC14 Scout / developer platform infrastructure",
+      "purpose": "Persistent local PostgreSQL used by Scout and BC04 development workflows.",
+      "environment": "developer-infrastructure",
+      "configuration_inputs": [
+        ".env via Make --env-file",
+        "Compose process environment interpolation"
+      ],
+      "services": {
+        "postgres": {
+          "owner": "Platform infrastructure",
+          "networks": [
+            "default"
+          ],
+          "profiles": [],
+          "ports": [
+            "127.0.0.1:${SCOUT_POSTGRES_PORT:-55432}:5432"
+          ],
+          "runtime_source": {
+            "image": "postgres:18.4"
+          },
+          "custom_entrypoint": false,
+          "custom_command": false,
+          "environment_keys": [
+            "POSTGRES_DB",
+            "POSTGRES_PASSWORD",
+            "POSTGRES_USER"
+          ],
+          "env_files": [],
+          "interpolations": [
+            "POSTGRES_DB",
+            "POSTGRES_PASSWORD",
+            "POSTGRES_USER",
+            "SCOUT_POSTGRES_PORT"
+          ],
+          "mounts": [
+            "scout-postgres-data:/var/lib/postgresql"
+          ],
+          "healthcheck_declared": true,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {},
+          "security": {},
+          "tmpfs": []
+        }
+      },
+      "networks": [],
+      "volumes": [
+        "scout-postgres-data"
+      ],
+      "consumers": [
+        {
+          "kind": "make",
+          "name": "db-up"
+        },
+        {
+          "kind": "make",
+          "name": "db-status"
+        },
+        {
+          "kind": "make",
+          "name": "db-down"
+        },
+        {
+          "kind": "make",
+          "name": "db-migrate"
+        },
+        {
+          "kind": "make",
+          "name": "test-integration"
+        },
+        {
+          "kind": "workflow",
+          "path": ".github/workflows/ci.yml",
+          "detail": "Quality and Scout E2E jobs start and stop PostgreSQL through Make."
+        }
+      ],
+      "lifecycle": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_PERSISTENT_WRITE",
+        "DATABASE_MUTATION"
+      ],
+      "project_name": {
+        "declared": "data-mozaic-scout-local",
+        "policy": "Fixed top-level name; local volume is shared across checkouts."
+      },
+      "cleanup_owner": "Platform/Scout owner via db-down; CI cleanup step calls the same target.",
+      "interpolation_variables": [
+        "POSTGRES_DB",
+        "POSTGRES_PASSWORD",
+        "POSTGRES_USER",
+        "SCOUT_POSTGRES_PORT"
+      ]
+    },
+    {
+      "id": "bc05-mongodb",
+      "path": "deployments/compose/mongodb.compose.yaml",
+      "owner": "BC05 Acquisition Output",
+      "purpose": "Local MongoDB replica set and one-shot application-user initialization for BC05 integration workflows.",
+      "environment": "local-integration-infrastructure",
+      "configuration_inputs": [
+        ".env.mongodb supplied to Make/Compose",
+        ".local/mongodb/keyfile bind mount"
+      ],
+      "services": {
+        "mongodb": {
+          "owner": "BC05 persistence infrastructure",
+          "networks": [
+            "bc05-mongo"
+          ],
+          "profiles": [],
+          "ports": [
+            "127.0.0.1:27017:27017"
+          ],
+          "runtime_source": {
+            "image": "mongo:8.0.38"
+          },
+          "custom_entrypoint": true,
+          "custom_command": true,
+          "environment_keys": [
+            "MONGO_INITDB_ROOT_PASSWORD",
+            "MONGO_INITDB_ROOT_USERNAME"
+          ],
+          "env_files": [],
+          "interpolations": [
+            "MONGO_ROOT_PASSWORD",
+            "MONGO_ROOT_USER"
+          ],
+          "mounts": [
+            "bc05-mongodb-data:/data/db",
+            "../../.local/mongodb/keyfile:/run/mongodb/keyfile:ro"
+          ],
+          "healthcheck_declared": true,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {
+            "mem_limit": "2g",
+            "cpus": 2.0
+          },
+          "security": {},
+          "tmpfs": []
+        },
+        "mongodb-init": {
+          "owner": "BC05 local replica-set and app-user initializer",
+          "networks": [
+            "bc05-mongo"
+          ],
+          "profiles": [],
+          "ports": [],
+          "runtime_source": {
+            "image": "mongo:8.0.38"
+          },
+          "custom_entrypoint": true,
+          "custom_command": true,
+          "environment_keys": [
+            "MONGO_APP_PASSWORD",
+            "MONGO_APP_USER",
+            "MONGO_ROOT_PASSWORD",
+            "MONGO_ROOT_USER"
+          ],
+          "env_files": [],
+          "interpolations": [
+            "BC05_MONGODB_DATABASE",
+            "MONGO_APP_PASSWORD",
+            "MONGO_APP_USER",
+            "MONGO_ROOT_PASSWORD",
+            "MONGO_ROOT_USER"
+          ],
+          "mounts": [],
+          "healthcheck_declared": false,
+          "dependencies": {
+            "mongodb": "service_healthy"
+          },
+          "restart": "no",
+          "resource_limits": {},
+          "security": {},
+          "tmpfs": []
+        }
+      },
+      "networks": [
+        "bc05-mongo"
+      ],
+      "volumes": [
+        "bc05-mongodb-data"
+      ],
+      "consumers": [
+        {
+          "kind": "make",
+          "name": "acquisition-output-mongo-setup"
+        },
+        {
+          "kind": "make",
+          "name": "acquisition-output-mongo-up"
+        },
+        {
+          "kind": "make",
+          "name": "acquisition-output-mongo-status"
+        },
+        {
+          "kind": "make",
+          "name": "acquisition-output-mongo-down"
+        },
+        {
+          "kind": "make",
+          "name": "acquisition-output-mongo-tests"
+        },
+        {
+          "kind": "script",
+          "path": "tooling/mongodb_backup_restore_smoke.py"
+        }
+      ],
+      "lifecycle": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_PERSISTENT_WRITE",
+        "DATABASE_MUTATION",
+        "CREDENTIAL_OR_PRIVILEGED_ACTION"
+      ],
+      "project_name": {
+        "declared": null,
+        "policy": "No top-level name or wrapper override; Compose defaults from the deployments/compose project directory, so checkouts may collide."
+      },
+      "cleanup_owner": "BC05 owner via acquisition-output-mongo-down; CI cleanup invokes it when its local env file exists.",
+      "interpolation_variables": [
+        "BC05_MONGODB_DATABASE",
+        "MONGO_APP_PASSWORD",
+        "MONGO_APP_USER",
+        "MONGO_ROOT_PASSWORD",
+        "MONGO_ROOT_USER"
+      ]
+    },
+    {
+      "id": "bc06-artifact-custody",
+      "path": "deployments/compose/artifact-custody.compose.yaml",
+      "owner": "BC06 Artifact Custody",
+      "purpose": "Local RustFS object store, custody API, migrations, provisioning, reconciliation, and recovery tests.",
+      "environment": "local-integration-and-operations",
+      "configuration_inputs": [
+        ".env.artifact-custody via Compose env_file",
+        "root .env supplies PostgreSQL infrastructure separately"
+      ],
+      "services": {
+        "rustfs": {
+          "owner": "BC06 object storage dependency",
+          "networks": [
+            "bc06-storage"
+          ],
+          "profiles": [],
+          "ports": [
+            "127.0.0.1:9000:9000"
+          ],
+          "runtime_source": {
+            "image": "rustfs/rustfs:1.0.5@sha256:b81d16a90ee25bd9511280127ca1471788c6e874cf0f0da759645f46b2dc1d74"
+          },
+          "custom_entrypoint": false,
+          "custom_command": true,
+          "environment_keys": [
+            "RUSTFS_ACCESS_KEY",
+            "RUSTFS_ADDRESS",
+            "RUSTFS_CONSOLE_ENABLE",
+            "RUSTFS_HEALTH_ENDPOINT_ENABLE",
+            "RUSTFS_OBS_LOGGER_LEVEL",
+            "RUSTFS_SECRET_KEY"
+          ],
+          "env_files": [],
+          "interpolations": [
+            "RUSTFS_ROOT_ACCESS_KEY",
+            "RUSTFS_ROOT_SECRET_KEY"
+          ],
+          "mounts": [
+            "bc06-rustfs-data:/data"
+          ],
+          "healthcheck_declared": true,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {
+            "mem_limit": "1g",
+            "cpus": 2.0
+          },
+          "security": {},
+          "tmpfs": []
+        },
+        "rustfs-provision": {
+          "owner": "BC06 object-bucket provisioner",
+          "networks": [
+            "bc06-storage"
+          ],
+          "profiles": [],
+          "ports": [],
+          "runtime_source": {
+            "context": "../../apps/artifact-custody",
+            "dockerfile": "Dockerfile",
+            "target": "object-provisioner"
+          },
+          "custom_entrypoint": false,
+          "custom_command": false,
+          "environment_keys": [],
+          "env_files": [
+            "../../.env.artifact-custody"
+          ],
+          "interpolations": [],
+          "mounts": [],
+          "healthcheck_declared": false,
+          "dependencies": {
+            "rustfs": "service_healthy"
+          },
+          "restart": "no",
+          "resource_limits": {},
+          "security": {},
+          "tmpfs": []
+        },
+        "artifact-custody-migrate": {
+          "owner": "BC06 schema migration utility",
+          "networks": [
+            "bc06-postgres"
+          ],
+          "profiles": [],
+          "ports": [],
+          "runtime_source": {
+            "context": "../../apps/artifact-custody",
+            "dockerfile": "Dockerfile",
+            "target": "migrator"
+          },
+          "custom_entrypoint": false,
+          "custom_command": false,
+          "environment_keys": [],
+          "env_files": [
+            "../../.env.artifact-custody"
+          ],
+          "interpolations": [],
+          "mounts": [],
+          "healthcheck_declared": false,
+          "dependencies": {},
+          "restart": "no",
+          "resource_limits": {},
+          "security": {},
+          "tmpfs": []
+        },
+        "artifact-custody-reconcile": {
+          "owner": "BC06 privileged reconciliation utility",
+          "networks": [
+            "bc06-postgres",
+            "bc06-storage"
+          ],
+          "profiles": [
+            "operations"
+          ],
+          "ports": [],
+          "runtime_source": {
+            "context": "../../apps/artifact-custody",
+            "dockerfile": "Dockerfile",
+            "target": "reconciler"
+          },
+          "custom_entrypoint": false,
+          "custom_command": false,
+          "environment_keys": [],
+          "env_files": [
+            "../../.env.artifact-custody"
+          ],
+          "interpolations": [],
+          "mounts": [],
+          "healthcheck_declared": false,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {},
+          "security": {},
+          "tmpfs": [
+            "/tmp/bc06-upload:rw,noexec,nosuid,size=420m,mode=0700,uid=65532,gid=65532"
+          ]
+        },
+        "artifact-custody-integration-tests": {
+          "owner": "BC06 recovery test harness",
+          "networks": [
+            "bc06-postgres",
+            "bc06-storage"
+          ],
+          "profiles": [
+            "tests"
+          ],
+          "ports": [],
+          "runtime_source": {
+            "context": "../../apps/artifact-custody",
+            "dockerfile": "Dockerfile",
+            "target": "integration-tests"
+          },
+          "custom_entrypoint": false,
+          "custom_command": true,
+          "environment_keys": [
+            "BC06_REAL_STORE_TESTS"
+          ],
+          "env_files": [
+            "../../.env.artifact-custody"
+          ],
+          "interpolations": [],
+          "mounts": [],
+          "healthcheck_declared": false,
+          "dependencies": {
+            "artifact-custody-migrate": "service_completed_successfully",
+            "rustfs": "service_healthy"
+          },
+          "restart": null,
+          "resource_limits": {},
+          "security": {},
+          "tmpfs": [
+            "/tmp/bc06-upload:rw,noexec,nosuid,size=420m,mode=0700,uid=65532,gid=65532"
+          ]
+        },
+        "artifact-custody": {
+          "owner": "BC06 custody service",
+          "networks": [
+            "bc06-postgres",
+            "bc06-storage"
+          ],
+          "profiles": [],
+          "ports": [
+            "127.0.0.1:8086:8086"
+          ],
+          "runtime_source": {
+            "context": "../../apps/artifact-custody",
+            "dockerfile": "Dockerfile",
+            "target": "runtime"
+          },
+          "custom_entrypoint": false,
+          "custom_command": false,
+          "environment_keys": [],
+          "env_files": [
+            "../../.env.artifact-custody"
+          ],
+          "interpolations": [],
+          "mounts": [],
+          "healthcheck_declared": true,
+          "dependencies": {
+            "artifact-custody-migrate": "service_completed_successfully",
+            "rustfs": "service_healthy"
+          },
+          "restart": null,
+          "resource_limits": {
+            "mem_limit": "768m",
+            "cpus": 2.0
+          },
+          "security": {},
+          "tmpfs": [
+            "/tmp/bc06-upload:rw,noexec,nosuid,size=420m,mode=0700,uid=65532,gid=65532"
+          ]
+        }
+      },
+      "networks": [
+        "bc06-postgres",
+        "bc06-storage"
+      ],
+      "volumes": [
+        "bc06-rustfs-data"
+      ],
+      "consumers": [
+        {
+          "kind": "make",
+          "name": "artifact-custody-setup"
+        },
+        {
+          "kind": "make",
+          "name": "artifact-custody-up"
+        },
+        {
+          "kind": "make",
+          "name": "artifact-custody-status"
+        },
+        {
+          "kind": "make",
+          "name": "artifact-custody-down"
+        },
+        {
+          "kind": "make",
+          "name": "artifact-custody-reconcile"
+        },
+        {
+          "kind": "make",
+          "name": "artifact-custody-recovery-tests"
+        },
+        {
+          "kind": "script",
+          "path": "tooling/artifact_custody_integration.py"
+        }
+      ],
+      "lifecycle": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_PERSISTENT_WRITE",
+        "DATABASE_MUTATION",
+        "CREDENTIAL_OR_PRIVILEGED_ACTION",
+        "NETWORK_ACCESS"
+      ],
+      "project_name": {
+        "declared": "data-mozaic-bc06-local",
+        "policy": "Fixed top-level name and explicit named volume; local data is shared across checkouts."
+      },
+      "cleanup_owner": "BC06 owner via artifact-custody-down; CI cleanup invokes it after integration jobs.",
+      "interpolation_variables": [
+        "RUSTFS_ROOT_ACCESS_KEY",
+        "RUSTFS_ROOT_SECRET_KEY"
+      ]
+    },
+    {
+      "id": "controlled-acquisition",
+      "path": "deployments/compose/acquisition-live.compose.yaml",
+      "owner": "BC10 Acquisition Gateway and BC15 protected worker; BC04 coordinates authorized runs",
+      "purpose": "Gateway-controlled source fixture and protected Scrapy workers for test and operator workflows.",
+      "environment": "controlled-acquisition-test-or-explicit-operator",
+      "configuration_inputs": [
+        "Process environment interpolation",
+        "Generated trusted configuration and capability mounts",
+        "Synthetic controlled-source TLS fixture"
+      ],
+      "services": {
+        "acquisition-gateway": {
+          "owner": "BC10 authorization and egress gateway",
+          "networks": [
+            "controlled-source",
+            "gateway-egress",
+            "worker-gateway"
+          ],
+          "profiles": [],
+          "ports": [
+            "127.0.0.1:${MOZAIC_GATEWAY_HOST_PORT:?set MOZAIC_GATEWAY_HOST_PORT}:8090"
+          ],
+          "runtime_source": {
+            "context": "../../apps/acquisition-gateway",
+            "dockerfile": "Dockerfile"
+          },
+          "custom_entrypoint": false,
+          "custom_command": false,
+          "environment_keys": [
+            "GATEWAY_AUDIENCE",
+            "GATEWAY_BC04_AUTHORIZATION_TOKEN",
+            "GATEWAY_BC04_AUTHORIZATION_URL",
+            "GATEWAY_EVIDENCE_DIRECTORY",
+            "GATEWAY_EVIDENCE_IMPORT_TOKEN",
+            "GATEWAY_EVIDENCE_RELEASE_TOKEN",
+            "GATEWAY_GLOBAL_CONCURRENCY",
+            "GATEWAY_LISTEN",
+            "GATEWAY_MAX_EVIDENCE_ARCHIVE_BYTES",
+            "GATEWAY_MAX_EVIDENCE_FILES",
+            "GATEWAY_MAX_SPOOL_BYTES",
+            "GATEWAY_POLICY_FILE",
+            "GATEWAY_PUBLIC_KEYS_FILE",
+            "GATEWAY_STATE_PATH",
+            "GATEWAY_TEST_ROOTS_FILE",
+            "GATEWAY_TEST_STATIC_AUTHORIZATION"
+          ],
+          "env_files": [],
+          "interpolations": [
+            "GATEWAY_BC04_AUTHORIZATION_TOKEN",
+            "GATEWAY_BC04_AUTHORIZATION_URL",
+            "GATEWAY_EVIDENCE_IMPORT_TOKEN",
+            "GATEWAY_EVIDENCE_RELEASE_TOKEN",
+            "GATEWAY_MAX_EVIDENCE_ARCHIVE_BYTES",
+            "GATEWAY_MAX_EVIDENCE_FILES",
+            "GATEWAY_MAX_SPOOL_BYTES",
+            "GATEWAY_TEST_STATIC_AUTHORIZATION",
+            "MOZAIC_GATEWAY_HOST_PORT",
+            "MOZAIC_LIVE_TRUSTED_CONFIG"
+          ],
+          "mounts": [
+            "${MOZAIC_LIVE_TRUSTED_CONFIG:?set MOZAIC_LIVE_TRUSTED_CONFIG}:/run/mozaic:ro",
+            "acquisition-live-state:/var/lib/mozaic"
+          ],
+          "healthcheck_declared": true,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {
+            "mem_limit": "256m",
+            "cpus": 1.0,
+            "pids_limit": 64
+          },
+          "security": {
+            "read_only": true,
+            "cap_drop": [
+              "ALL"
+            ],
+            "security_opt": [
+              "no-new-privileges:true"
+            ]
+          },
+          "tmpfs": [
+            "/tmp:rw,noexec,nosuid,nodev,size=8m"
+          ]
+        },
+        "controlled-source": {
+          "owner": "Test-only controlled source fixture",
+          "networks": [
+            "controlled-source"
+          ],
+          "profiles": [],
+          "ports": [],
+          "runtime_source": {
+            "context": "../../apps/acquisition-gateway",
+            "dockerfile": "Dockerfile.controlled-source"
+          },
+          "custom_entrypoint": false,
+          "custom_command": false,
+          "environment_keys": [
+            "CONTROLLED_SOURCE_ARTIFACT_SIZE",
+            "CONTROLLED_SOURCE_MALFORMED",
+            "CONTROLLED_SOURCE_RAW_FAULT"
+          ],
+          "env_files": [],
+          "interpolations": [
+            "CONTROLLED_SOURCE_ARTIFACT_SIZE",
+            "CONTROLLED_SOURCE_MALFORMED",
+            "CONTROLLED_SOURCE_RAW_FAULT",
+            "MOZAIC_CONTROLLED_SOURCE_IP",
+            "MOZAIC_TEST_SOURCE_UID",
+            "MOZAIC_TEST_TLS_DIRECTORY"
+          ],
+          "mounts": [
+            "${MOZAIC_TEST_TLS_DIRECTORY:?test-only TLS directory required}:/run/controlled:ro"
+          ],
+          "healthcheck_declared": true,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {
+            "mem_limit": "64m",
+            "cpus": 0.25,
+            "pids_limit": 32
+          },
+          "security": {
+            "read_only": true,
+            "cap_add": [
+              "NET_BIND_SERVICE"
+            ],
+            "cap_drop": [
+              "ALL"
+            ],
+            "security_opt": [
+              "no-new-privileges:true"
+            ],
+            "user": "${MOZAIC_TEST_SOURCE_UID:-65532}"
+          },
+          "tmpfs": []
+        },
+        "worker-scrapy-live": {
+          "owner": "BC15 test-profile protected worker",
+          "networks": [
+            "worker-gateway"
+          ],
+          "profiles": [
+            "test"
+          ],
+          "ports": [],
+          "runtime_source": {
+            "context": "../..",
+            "dockerfile": "apps/collector-engineering/Dockerfile.scrapy-live"
+          },
+          "custom_entrypoint": true,
+          "custom_command": false,
+          "environment_keys": [
+            "MOZAIC_ACQUISITION_GATEWAY_URL",
+            "MOZAIC_BC04_TEST_PORT",
+            "MOZAIC_EXECUTION_CAPABILITY_FILE",
+            "MOZAIC_INPUT_PARAMETERS_FILE",
+            "MOZAIC_RESULT_DIRECTORY"
+          ],
+          "env_files": [],
+          "interpolations": [
+            "MOZAIC_BC04_TEST_PORT",
+            "MOZAIC_ENABLE_INPUT_PARAMETERS",
+            "MOZAIC_LIVE_CAPABILITY_FILE",
+            "MOZAIC_LIVE_FIXTURES",
+            "MOZAIC_LIVE_INPUT_PARAMETERS_FILE",
+            "MOZAIC_LIVE_PLAYBOOK",
+            "MOZAIC_LIVE_RESULT_PARENT"
+          ],
+          "mounts": [
+            "${MOZAIC_LIVE_CAPABILITY_FILE:?set MOZAIC_LIVE_CAPABILITY_FILE}:/run/mozaic/capability:ro",
+            "${MOZAIC_LIVE_INPUT_PARAMETERS_FILE:-/dev/null}:/run/mozaic/input-parameters:ro",
+            "${MOZAIC_LIVE_RESULT_PARENT:?set MOZAIC_LIVE_RESULT_PARENT}:/result-parent"
+          ],
+          "healthcheck_declared": false,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {
+            "mem_limit": "64m",
+            "cpus": 0.25,
+            "pids_limit": 32
+          },
+          "security": {
+            "read_only": true,
+            "cap_drop": [
+              "ALL"
+            ],
+            "security_opt": [
+              "no-new-privileges:true"
+            ]
+          },
+          "tmpfs": [
+            "/tmp:rw,noexec,nosuid,nodev,size=1m"
+          ]
+        },
+        "operator-worker-scrapy-live": {
+          "owner": "BC15 operator-profile protected worker",
+          "networks": [
+            "worker-gateway"
+          ],
+          "profiles": [
+            "operator"
+          ],
+          "ports": [],
+          "runtime_source": {
+            "context": "../..",
+            "dockerfile": "apps/collector-engineering/Dockerfile.scrapy-live"
+          },
+          "custom_entrypoint": false,
+          "custom_command": false,
+          "environment_keys": [
+            "MOZAIC_ACQUISITION_GATEWAY_URL",
+            "MOZAIC_EXECUTION_CAPABILITY_FILE",
+            "MOZAIC_INPUT_PARAMETERS_FILE",
+            "MOZAIC_LIVE_BUILD_DIRECTORY",
+            "MOZAIC_RESULT_DIRECTORY"
+          ],
+          "env_files": [],
+          "interpolations": [
+            "MOZAIC_ENABLE_INPUT_PARAMETERS",
+            "MOZAIC_LIVE_CAPABILITY_FILE",
+            "MOZAIC_LIVE_FIXTURES",
+            "MOZAIC_LIVE_INPUT_PARAMETERS_FILE",
+            "MOZAIC_LIVE_PLAYBOOK",
+            "MOZAIC_LIVE_RESULT_PARENT"
+          ],
+          "mounts": [
+            "${MOZAIC_LIVE_CAPABILITY_FILE:?set MOZAIC_LIVE_CAPABILITY_FILE}:/run/mozaic/capability:ro",
+            "${MOZAIC_LIVE_INPUT_PARAMETERS_FILE:-/dev/null}:/run/mozaic/input-parameters:ro",
+            "${MOZAIC_LIVE_RESULT_PARENT:?set MOZAIC_LIVE_RESULT_PARENT}:/result-parent"
+          ],
+          "healthcheck_declared": false,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {
+            "mem_limit": "64m",
+            "cpus": 0.25,
+            "pids_limit": 32
+          },
+          "security": {
+            "read_only": true,
+            "cap_drop": [
+              "ALL"
+            ],
+            "security_opt": [
+              "no-new-privileges:true"
+            ]
+          },
+          "tmpfs": [
+            "/tmp:rw,noexec,nosuid,nodev,size=1m"
+          ]
+        }
+      },
+      "networks": [
+        "controlled-source",
+        "gateway-egress",
+        "worker-gateway"
+      ],
+      "volumes": [
+        "acquisition-live-state"
+      ],
+      "consumers": [
+        {
+          "kind": "make",
+          "name": "acquisition-live-gateway-container-smoke"
+        },
+        {
+          "kind": "make",
+          "name": "authorized-live-json-acquisition"
+        },
+        {
+          "kind": "script",
+          "path": "tooling/acquisition_live_gateway_smoke.py"
+        },
+        {
+          "kind": "script",
+          "path": "tooling/run_authorized_live_json.py"
+        },
+        {
+          "kind": "application",
+          "path": "apps/acquisition-application/src/acquisition_application/adapters/protected_live_worker.py"
+        }
+      ],
+      "lifecycle": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_PERSISTENT_WRITE",
+        "NETWORK_ACCESS",
+        "CREDENTIAL_OR_PRIVILEGED_ACTION"
+      ],
+      "project_name": {
+        "declared": null,
+        "policy": "No top-level name; wrappers use an explicit smoke project or run-scoped project. Direct invocation would use Compose default."
+      },
+      "cleanup_owner": "Gateway/worker harness owns down cleanup; the smoke explicitly retains its named state volume.",
+      "interpolation_variables": [
+        "CONTROLLED_SOURCE_ARTIFACT_SIZE",
+        "CONTROLLED_SOURCE_MALFORMED",
+        "CONTROLLED_SOURCE_RAW_FAULT",
+        "GATEWAY_BC04_AUTHORIZATION_TOKEN",
+        "GATEWAY_BC04_AUTHORIZATION_URL",
+        "GATEWAY_EVIDENCE_IMPORT_TOKEN",
+        "GATEWAY_EVIDENCE_RELEASE_TOKEN",
+        "GATEWAY_MAX_EVIDENCE_ARCHIVE_BYTES",
+        "GATEWAY_MAX_EVIDENCE_FILES",
+        "GATEWAY_MAX_SPOOL_BYTES",
+        "GATEWAY_TEST_STATIC_AUTHORIZATION",
+        "MOZAIC_BC04_TEST_PORT",
+        "MOZAIC_CONTROLLED_SOURCE_IP",
+        "MOZAIC_CONTROLLED_SOURCE_SUBNET",
+        "MOZAIC_ENABLE_INPUT_PARAMETERS",
+        "MOZAIC_GATEWAY_HOST_PORT",
+        "MOZAIC_LIVE_CAPABILITY_FILE",
+        "MOZAIC_LIVE_FIXTURES",
+        "MOZAIC_LIVE_INPUT_PARAMETERS_FILE",
+        "MOZAIC_LIVE_PLAYBOOK",
+        "MOZAIC_LIVE_RESULT_PARENT",
+        "MOZAIC_LIVE_TRUSTED_CONFIG",
+        "MOZAIC_TEST_SOURCE_UID",
+        "MOZAIC_TEST_TLS_DIRECTORY"
+      ]
+    },
+    {
+      "id": "scout-http-e2e",
+      "path": "deployments/compose/scout-http-e2e.compose.yaml",
+      "owner": "BC14 Scout E2E test harness",
+      "purpose": "Short-lived HTTP, TLS, DNS, proxy, and blocked-sink fixtures for Scout tests.",
+      "environment": "ephemeral-acceptance-test",
+      "configuration_inputs": [
+        "Generated temporary TLS/config files",
+        "Per-run SCOUT_HTTP_E2E_* process variables",
+        "Make requires root .env for database-backed suites"
+      ],
+      "services": {
+        "squid": {
+          "owner": "Controlled test proxy",
+          "networks": [
+            "e2e"
+          ],
+          "profiles": [],
+          "ports": [
+            "127.0.0.1:${SCOUT_HTTP_E2E_PROXY_PORT:-3128}:3128"
+          ],
+          "runtime_source": {
+            "image": "ubuntu/squid:7.2-26.04_edge@sha256:6a252a42875d08bbb9dae4ab70a041afd4f8b530eaa0226102d1816309eef8b5"
+          },
+          "custom_entrypoint": false,
+          "custom_command": false,
+          "environment_keys": [],
+          "env_files": [],
+          "interpolations": [
+            "SCOUT_HTTP_E2E_PROXY_PORT",
+            "SCOUT_HTTP_E2E_SQUID_CONFIG",
+            "SCOUT_HTTP_E2E_SQUID_IP"
+          ],
+          "mounts": [
+            "${SCOUT_HTTP_E2E_SQUID_CONFIG:?Set generated Squid E2E configuration}:/etc/squid/squid.conf:ro",
+            "../../config/scout/egress-e2e-domains.txt:/etc/squid/allowed-domains.txt:ro"
+          ],
+          "healthcheck_declared": false,
+          "dependencies": {
+            "dns-fixture": "service_healthy"
+          },
+          "restart": null,
+          "resource_limits": {},
+          "security": {},
+          "tmpfs": []
+        },
+        "https-fixture": {
+          "owner": "Synthetic HTTPS source fixture",
+          "networks": [
+            "e2e"
+          ],
+          "profiles": [],
+          "ports": [],
+          "runtime_source": {
+            "image": "python:3.12-slim"
+          },
+          "custom_entrypoint": false,
+          "custom_command": true,
+          "environment_keys": [],
+          "env_files": [],
+          "interpolations": [
+            "SCOUT_HTTP_E2E_CERT_DIR",
+            "SCOUT_HTTP_E2E_FIXTURE_IP"
+          ],
+          "mounts": [
+            "../../tooling/scout_https_fixture.py:/fixture.py:ro",
+            "${SCOUT_HTTP_E2E_CERT_DIR:?Set the temporary HTTPS fixture certificate directory}:/certs:ro"
+          ],
+          "healthcheck_declared": false,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {},
+          "security": {},
+          "tmpfs": []
+        },
+        "dns-fixture": {
+          "owner": "Synthetic DNS control fixture",
+          "networks": [
+            "e2e"
+          ],
+          "profiles": [],
+          "ports": [
+            "127.0.0.1:${SCOUT_HTTP_E2E_DNS_CONTROL_PORT:-8053}:8053"
+          ],
+          "runtime_source": {
+            "image": "python:3.12-slim"
+          },
+          "custom_entrypoint": false,
+          "custom_command": true,
+          "environment_keys": [
+            "PYTHONDONTWRITEBYTECODE"
+          ],
+          "env_files": [],
+          "interpolations": [
+            "SCOUT_HTTP_E2E_DNS_CONTROL_PORT",
+            "SCOUT_HTTP_E2E_DNS_IP"
+          ],
+          "mounts": [
+            "../../tooling/scout_dns_fixture.py:/dns_fixture.py:ro"
+          ],
+          "healthcheck_declared": true,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {},
+          "security": {
+            "read_only": true,
+            "cap_add": [
+              "NET_BIND_SERVICE"
+            ],
+            "cap_drop": [
+              "ALL"
+            ],
+            "user": "65532:65532"
+          },
+          "tmpfs": []
+        },
+        "blocked-sink": {
+          "owner": "Blocked-egress assertion sink",
+          "networks": [
+            "e2e"
+          ],
+          "profiles": [],
+          "ports": [],
+          "runtime_source": {
+            "image": "python:3.12-slim"
+          },
+          "custom_entrypoint": false,
+          "custom_command": true,
+          "environment_keys": [
+            "PYTHONDONTWRITEBYTECODE"
+          ],
+          "env_files": [],
+          "interpolations": [
+            "SCOUT_HTTP_E2E_SINK_IP"
+          ],
+          "mounts": [
+            "../../tooling/scout_egress_sink.py:/sink.py:ro"
+          ],
+          "healthcheck_declared": false,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {},
+          "security": {
+            "read_only": true,
+            "cap_drop": [
+              "ALL"
+            ],
+            "user": "65532:65532"
+          },
+          "tmpfs": []
+        }
+      },
+      "networks": [
+        "e2e"
+      ],
+      "volumes": [],
+      "consumers": [
+        {
+          "kind": "make",
+          "name": "scout-http-e2e"
+        },
+        {
+          "kind": "make",
+          "name": "scout-dns-adversarial-check"
+        },
+        {
+          "kind": "script",
+          "path": "tooling/run_scout_http_e2e.py"
+        },
+        {
+          "kind": "workflow",
+          "path": ".github/workflows/ci.yml",
+          "detail": "Scout E2E job uses a per-run project name and cleanup step."
+        }
+      ],
+      "lifecycle": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_EPHEMERAL_WRITE",
+        "NETWORK_ACCESS"
+      ],
+      "project_name": {
+        "declared": "data-mozaic-scout-http-e2e",
+        "policy": "Top-level default exists; the harness and CI override it with per-run project names."
+      },
+      "cleanup_owner": "Scout E2E wrapper and CI finally step use down without volume removal.",
+      "interpolation_variables": [
+        "SCOUT_HTTP_E2E_CERT_DIR",
+        "SCOUT_HTTP_E2E_DNS_CONTROL_PORT",
+        "SCOUT_HTTP_E2E_DNS_IP",
+        "SCOUT_HTTP_E2E_FIXTURE_IP",
+        "SCOUT_HTTP_E2E_PROXY_PORT",
+        "SCOUT_HTTP_E2E_SINK_IP",
+        "SCOUT_HTTP_E2E_SQUID_CONFIG",
+        "SCOUT_HTTP_E2E_SQUID_IP",
+        "SCOUT_HTTP_E2E_SUBNET"
+      ]
+    },
+    {
+      "id": "scout-egress-sandbox",
+      "path": "deployments/compose/scout-tool-sandbox.compose.yaml",
+      "owner": "BC14 Scout egress sandbox test harness",
+      "purpose": "Opt-in verification that the probe reaches egress only through the controlled proxy.",
+      "environment": "ephemeral-security-test",
+      "configuration_inputs": [
+        "SCOUT_EGRESS_DOMAINS_FILE process variable or tracked synthetic example"
+      ],
+      "services": {
+        "squid": {
+          "owner": "Controlled egress proxy",
+          "networks": [
+            "egress",
+            "tool-internal"
+          ],
+          "profiles": [],
+          "ports": [
+            "127.0.0.1::3128"
+          ],
+          "runtime_source": {
+            "image": "ubuntu/squid:7.2-26.04_edge@sha256:6a252a42875d08bbb9dae4ab70a041afd4f8b530eaa0226102d1816309eef8b5"
+          },
+          "custom_entrypoint": false,
+          "custom_command": false,
+          "environment_keys": [],
+          "env_files": [],
+          "interpolations": [
+            "SCOUT_EGRESS_DOMAINS_FILE"
+          ],
+          "mounts": [
+            "../../config/scout/squid.conf:/etc/squid/squid.conf:ro",
+            "${SCOUT_EGRESS_DOMAINS_FILE:-../../config/scout/egress-domains.example.txt}:/etc/squid/allowed-domains.txt:ro"
+          ],
+          "healthcheck_declared": false,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {},
+          "security": {},
+          "tmpfs": []
+        },
+        "sandbox-probe": {
+          "owner": "Network-boundary test probe",
+          "networks": [
+            "tool-internal"
+          ],
+          "profiles": [],
+          "ports": [],
+          "runtime_source": {
+            "image": "python:3.12-slim"
+          },
+          "custom_entrypoint": false,
+          "custom_command": true,
+          "environment_keys": [],
+          "env_files": [],
+          "interpolations": [],
+          "mounts": [
+            "../../tooling/scout_sandbox_probe.py:/probe.py:ro"
+          ],
+          "healthcheck_declared": false,
+          "dependencies": {},
+          "restart": null,
+          "resource_limits": {},
+          "security": {
+            "read_only": true,
+            "cap_drop": [
+              "ALL"
+            ],
+            "security_opt": [
+              "no-new-privileges:true"
+            ],
+            "user": "65532:65532"
+          },
+          "tmpfs": []
+        }
+      },
+      "networks": [
+        "egress",
+        "tool-internal"
+      ],
+      "volumes": [],
+      "consumers": [
+        {
+          "kind": "make",
+          "name": "scout-sandbox-check"
+        },
+        {
+          "kind": "script",
+          "path": "tooling/check_scout_sandbox.py"
+        }
+      ],
+      "lifecycle": [
+        "SERVICE_LIFECYCLE",
+        "LOCAL_EPHEMERAL_WRITE",
+        "NETWORK_ACCESS"
+      ],
+      "project_name": {
+        "declared": "data-mozaic-scout-tool-sandbox",
+        "policy": "Top-level default exists; its wrapper overrides it with a per-run project name."
+      },
+      "cleanup_owner": "Sandbox wrapper attempts down in a finally block.",
+      "interpolation_variables": [
+        "SCOUT_EGRESS_DOMAINS_FILE"
+      ]
+    }
+  ],
+  "security_assertions": {
+    "controlled_acquisition_worker_networks": [
+      "worker-gateway"
+    ],
+    "controlled_acquisition_gateway_networks": [
+      "worker-gateway",
+      "controlled-source",
+      "gateway-egress"
+    ],
+    "controlled_acquisition_internal_networks": [
+      "worker-gateway",
+      "controlled-source"
+    ],
+    "bc06_internal_storage_network": "bc06-storage",
+    "bc06_external_postgres_network": "bc06-postgres",
+    "controlled_acquisition_source_networks": [
+      "controlled-source"
+    ]
+  }
+}
