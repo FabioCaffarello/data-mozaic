@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import atexit
 import base64
 import hashlib
@@ -834,18 +835,70 @@ def _run_operator_workflow(
 def _worker_failure_diagnostic(error: RuntimeError) -> str | None:
     """Read the generated worker's final status record from captured output."""
     detail = str(error)
+    decoder = json.JSONDecoder()
     for line in reversed(detail.splitlines()):
         marker = line.find('{"diagnostic":')
         if marker < 0:
             continue
         try:
-            report = json.loads(line[marker:])
+            candidate = line[marker:]
+            report, end = decoder.raw_decode(candidate)
         except json.JSONDecodeError:
+            continue
+        suffix = candidate[end:]
+        wrapped_stderr_suffix = False
+        for prefix in (
+            "\\n' stderr_tail=",
+            "' stderr_tail=",
+            '\\n" stderr_tail=',
+            '" stderr_tail=',
+        ):
+            if not suffix.startswith(prefix):
+                continue
+            try:
+                stderr = ast.literal_eval(suffix[len(prefix) :])
+            except (SyntaxError, ValueError):
+                continue
+            wrapped_stderr_suffix = isinstance(stderr, str)
+            break
+        if suffix and not suffix.isspace() and not wrapped_stderr_suffix:
             continue
         if isinstance(report, dict) and report.get("state") == "failed":
             diagnostic = report.get("diagnostic")
             return diagnostic if isinstance(diagnostic, str) else None
     return None
+
+
+def _is_malformed_response_input(case_kind: str, input_id: str | None) -> bool:
+    """Identify the single BC13 input bound to the controlled malformed fixture."""
+    return case_kind == "work-intake" and input_id == "input-D"
+
+
+def _diagnostic_has_code(diagnostic: str | None, code: str) -> bool:
+    """Match the stable leading runtime code without depending on parser wording."""
+    prefix = f"[{code}]"
+    return diagnostic == prefix or (
+        diagnostic is not None and diagnostic.startswith(prefix + " ")
+    )
+
+
+def _assert_malformed_response_failure(
+    input_id: str | None, error: RuntimeError | None
+) -> str | None:
+    """Require input D to fail at the JSON parser with its classified error."""
+    if not _is_malformed_response_input("work-intake", input_id):
+        return None
+    if error is None:
+        raise RuntimeError(
+            "controlled malformed response unexpectedly completed successfully"
+        )
+    diagnostic = _worker_failure_diagnostic(error)
+    if not _diagnostic_has_code(diagnostic, "JSON_DOCUMENT_INVALID"):
+        raise RuntimeError(
+            "parameterized M5 failure did not report JSON_DOCUMENT_INVALID: "
+            f"observed={diagnostic!r}"
+        ) from error
+    return diagnostic
 
 
 def _digest(value: object) -> str:
@@ -2172,8 +2225,16 @@ def main() -> int:
             m5_observations: list[dict[str, object]] = []
             m5_failures: list[dict[str, object]] = []
             for intake_submission in accepted_submissions:
+                intake_input_id = (
+                    intake_submission.intent.input_id
+                    if intake_submission is not None
+                    else None
+                )
+                expected_m5_failure = _is_malformed_response_input(
+                    CASE_KIND, intake_input_id
+                )
                 if intake_submission is not None:
-                    if intake_submission.intent.input_id == "input-X":
+                    if intake_input_id == "input-X":
                         continue
                     run_id = intake_submission.run_id
                     if run_id is None:
@@ -2309,10 +2370,7 @@ def main() -> int:
                             env
                             | {
                                 "CONTROLLED_SOURCE_MALFORMED": (
-                                    "1"
-                                    if intake_submission is not None
-                                    and intake_submission.intent.input_id == "input-D"
-                                    else "0"
+                                    "1" if expected_m5_failure else "0"
                                 ),
                                 "CONTROLLED_SOURCE_RAW_FAULT": raw_fault or "",
                             }
@@ -2362,16 +2420,9 @@ def main() -> int:
                                 *FAILURE_CASES,
                             }
                             or raw_fault in RAW_ARTIFACT_FAULT_DIAGNOSTICS
-                            or (
-                                intake_submission is not None
-                                and intake_submission.intent.input_id == "input-D"
-                            ),
+                            or expected_m5_failure,
                         )
                     except RuntimeError as error:
-                        expected_m5_failure = (
-                            intake_submission is not None
-                            and intake_submission.intent.input_id == "input-D"
-                        )
                         if CASE_KIND in FAILURE_CASES:
                             diagnostic = _worker_failure_diagnostic(error)
                             expected_diagnostics = FAILURE_DIAGNOSTICS[CASE_KIND]
@@ -2398,14 +2449,9 @@ def main() -> int:
                                     f"{raw_fault}; observed={diagnostic!r}"
                                 ) from error
                         elif expected_m5_failure:
-                            diagnostic = _worker_failure_diagnostic(error)
-                            if diagnostic is None or not any(
-                                marker.casefold() in diagnostic.casefold()
-                                for marker in FAILURE_DIAGNOSTICS["malformed"]
-                            ):
-                                raise RuntimeError(
-                                    "parameterized M5 failure did not observe the controlled malformed response"
-                                ) from error
+                            diagnostic = _assert_malformed_response_failure(
+                                intake_input_id, error
+                            )
                         expected_rejection = (
                             (
                                 CASE_KIND in {"redirect-denied", "redirect-budget"}
@@ -2563,6 +2609,8 @@ def main() -> int:
                         )
                         return 0
                     else:
+                        if expected_m5_failure:
+                            _assert_malformed_response_failure(intake_input_id, None)
                         if CASE_KIND in {"redirect-denied", "redirect-budget"}:
                             raise RuntimeError("gateway unexpectedly allowed redirect")
                         if raw_fault in RAW_ARTIFACT_FAULT_DIAGNOSTICS:
