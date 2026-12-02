@@ -23,11 +23,13 @@ As ADRs listadas no [registro de decisões](decisions/README.md) permanecem `Pro
 
 - [Visão e requisitos](platform.md), [bounded contexts e ownership](domain.md), [authoring e compilação](authoring.md), [execução e recovery](execution.md).
 - [Contratos e segurança](contracts-security.md), [bibliotecas](libraries.md), [monorepo](monorepo.md), [registro ADR](decisions/README.md).
+- [Governança de módulos e dependências Python/Go](dependency-governance.md) registra ownership, limites atuais de enforcement, política de bibliotecas, workspace uv, módulos Go e contratos entre linguagens.
 - [Desenvolvimento e verificações](../development/standards.md), [roadmap](../roadmap/implementation.md), [runbooks](../operations/).
 - [Configuração local por componente](../development/configuration.md) descreve os exemplos BC04/BC13 e a precedência observada em Make/processo; não define um schema global de runtime.
 - [Ambiente de desenvolvimento e preflight](../development/environment-preflight.md) registra a matriz de suporte observada, os pré-requisitos por capability e os efeitos de uma seleção de comandos Make.
 - [Compose topology and lifecycle](../development/compose-topology.md) indexes owner-scoped Compose files, lifecycle effects, persistence, and declared network boundaries; source checks do not prove runtime isolation.
 - [Assessments históricos por incremento](assessments/) — relatórios datados preservam o snapshot e a evidência de cada implementação.
+- [R2.3.5 multilingual dependency governance](../development/assessments/r23.5-multilingual-dependency-governance.md) registra a reconciliação dos módulos Python/Go, regras e fitness function implementada.
 
 O modelo Scout continua controlado por autorização e policy; o gate de autoria real por agente protegido permanece diferido. Acceptance determinística do runtime Scrapy não prova operação de fleet ou deployment produtivo.
 
