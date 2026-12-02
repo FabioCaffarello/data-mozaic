@@ -45,6 +45,9 @@ naming-check:
 architecture-check:
 	uv run --locked python tooling/check_architecture.py
 
+module-ownership-check:
+	uv run --locked python tooling/check_module_ownership.py
+
 environment-contract-check:
 	uv run --locked python tooling/check_environment_contracts.py
 
@@ -54,7 +57,7 @@ compose-topology-check:
 preflight:
 	python3 tooling/dev_preflight.py --capability governance
 
-governance-check: docs-check adr-check naming-check architecture-check environment-contract-check compose-topology-check
+governance-check: docs-check adr-check naming-check architecture-check module-ownership-check environment-contract-check compose-topology-check
 
 test-libraries:
 	uv run --locked --package mozaic-observability python -m unittest discover -s libs/python/observability/tests -v
