@@ -23,6 +23,8 @@ The current assessment host was macOS arm64, Python 3.12.12, uv 0.9.8, GNU Make 
 
 ## Run preflight
 
+Use `make help` to find the curated public developer commands; it intentionally omits internal Make helpers. Review the command effect catalog and the owning runbook before choosing any service, integration, migration, or acquisition command.
+
 `make preflight` checks the governance capability. Select a narrower or broader capability by invoking the stdlib-only script directly:
 
 ```sh
