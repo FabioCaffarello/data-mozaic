@@ -25,6 +25,7 @@ As ADRs listadas no [registro de decisões](decisions/README.md) permanecem `Pro
 - [Contratos e segurança](contracts-security.md), [bibliotecas](libraries.md), [monorepo](monorepo.md), [registro ADR](decisions/README.md).
 - [Governança de módulos e dependências Python/Go](dependency-governance.md) registra ownership, limites atuais de enforcement, política de bibliotecas, workspace uv, módulos Go e contratos entre linguagens.
 - [Desenvolvimento e verificações](../development/standards.md), [roadmap](../roadmap/implementation.md), [runbooks](../operations/).
+- [Documentação, ADRs, instruções de agente, skills e MCP](../development/documentation-agent-governance.md) descreve a autoridade atual, limites de enforcement e decisões de governança ainda pendentes.
 - [Configuração local por componente](../development/configuration.md) descreve os exemplos BC04/BC13 e a precedência observada em Make/processo; não define um schema global de runtime.
 - [Ambiente de desenvolvimento e preflight](../development/environment-preflight.md) registra a matriz de suporte observada, os pré-requisitos por capability e os efeitos de uma seleção de comandos Make.
 - [Compose topology and lifecycle](../development/compose-topology.md) indexes owner-scoped Compose files, lifecycle effects, persistence, and declared network boundaries; source checks do not prove runtime isolation.

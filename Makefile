@@ -36,6 +36,9 @@ docs-check:
 adr-check:
 	uv run --locked python tooling/check_adrs.py
 
+skill-governance-check:
+	uv run --locked python tooling/check_skill_governance.py
+
 migration-check:
 	uv run --locked python tooling/check_migrations.py
 
@@ -57,7 +60,7 @@ compose-topology-check:
 preflight:
 	python3 tooling/dev_preflight.py --capability governance
 
-governance-check: docs-check adr-check naming-check architecture-check module-ownership-check environment-contract-check compose-topology-check
+governance-check: docs-check adr-check skill-governance-check naming-check architecture-check module-ownership-check environment-contract-check compose-topology-check
 
 test-libraries:
 	uv run --locked --package mozaic-observability python -m unittest discover -s libs/python/observability/tests -v

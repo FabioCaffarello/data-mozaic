@@ -133,6 +133,120 @@ class CheckAdrsTests(unittest.TestCase):
         self.assertTrue(any("ADR-IDENTITY-003" in error for error in errors))
         self.assertTrue(any("ADR-INDEX-008" in error for error in errors))
 
+    def test_supersession_references_are_checked_without_changing_statuses(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_adr(root, status="Superseded")
+            write_adr(root, "002", status="Accepted")
+            first = root / "docs/architecture/decisions/001-sample-decision.md"
+            second = root / "docs/architecture/decisions/002-sample-decision.md"
+            first.write_text(
+                "# ADR 001 — Sample decision\n\n"
+                "- Status: Superseded\n- Superseded by: ADR 002\n",
+                encoding="utf-8",
+            )
+            second.write_text(
+                "# ADR 002 — Sample decision\n\n"
+                "- Status: Accepted\n- Supersedes: ADR 001\n",
+                encoding="utf-8",
+            )
+            first_before = first.read_bytes()
+            second_before = second.read_bytes()
+            write_index(root, [row(status="Superseded"), row("002", status="Accepted")])
+
+            errors = validate(root)
+
+            self.assertEqual(errors, [])
+            self.assertEqual(first.read_bytes(), first_before)
+            self.assertEqual(second.read_bytes(), second_before)
+
+    def test_supersession_rejects_missing_target_and_self_reference(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_adr(root, status="Superseded")
+            path = root / "docs/architecture/decisions/001-sample-decision.md"
+            path.write_text(
+                "# ADR 001 — Sample decision\n\n"
+                "- Status: Superseded\n- Supersedes: ADR 001\n"
+                "- Superseded by: ADR 999\n",
+                encoding="utf-8",
+            )
+            write_index(root, [row(status="Superseded")])
+
+            errors = validate(root)
+
+        codes = {error.split(":", 1)[0] for error in errors}
+        self.assertIn("ADR-RELATION-004", codes)
+        self.assertIn("ADR-RELATION-007", codes)
+
+    def test_superseded_status_requires_a_successor_reference(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_adr(root, status="Superseded")
+            path = root / "docs/architecture/decisions/001-sample-decision.md"
+            path.write_text(
+                "# ADR 001 — Sample decision\n\n- Status: Superseded\n",
+                encoding="utf-8",
+            )
+            write_index(root, [row(status="Superseded")])
+
+            errors = validate(root)
+
+        self.assertTrue(any("ADR-RELATION-005" in error for error in errors))
+
+    def test_superseded_by_relation_requires_successor_back_reference(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_adr(root, status="Superseded")
+            write_adr(root, "002", status="Accepted")
+            path = root / "docs/architecture/decisions/001-sample-decision.md"
+            path.write_text(
+                "# ADR 001 — Sample decision\n\n"
+                "- Status: Superseded\n- Superseded by: ADR 002\n",
+                encoding="utf-8",
+            )
+            write_index(root, [row(status="Superseded"), row("002", status="Accepted")])
+
+            errors = validate(root)
+
+        self.assertTrue(any("ADR-RELATION-008" in error for error in errors))
+
+    def test_supersedes_relation_requires_predecessor_back_reference(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_adr(root, status="Accepted")
+            write_adr(root, "002", status="Accepted")
+            successor = root / "docs/architecture/decisions/002-sample-decision.md"
+            successor.write_text(
+                "# ADR 002 — Sample decision\n\n"
+                "- Status: Accepted\n- Supersedes: ADR 001\n",
+                encoding="utf-8",
+            )
+            write_index(root, [row(status="Accepted"), row("002", status="Accepted")])
+
+            errors = validate(root)
+
+        self.assertTrue(any("ADR-RELATION-009" in error for error in errors))
+
+    def test_supersession_rejects_malformed_and_duplicate_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_adr(root)
+            path = root / "docs/architecture/decisions/001-sample-decision.md"
+            path.write_text(
+                "# ADR 001 — Sample decision\n\n- Status: Proposed\n"
+                "- Supersedes: 002\n- Supersedes: ADR 002 extra\n",
+                encoding="utf-8",
+            )
+            write_adr(root, "002")
+            write_index(root, [row(), row("002")])
+
+            errors = validate(root)
+
+        codes = {error.split(":", 1)[0] for error in errors}
+        self.assertIn("ADR-RELATION-002", codes)
+        self.assertIn("ADR-RELATION-003", codes)
+
 
 if __name__ == "__main__":
     unittest.main()

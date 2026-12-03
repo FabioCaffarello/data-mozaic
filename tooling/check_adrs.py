@@ -13,6 +13,8 @@ ADR_TITLE = re.compile(r"^#\s+ADR\s+(\d{3})(?:\s|:|$)")
 ADR_STATUS = re.compile(
     r"^(?:- Status:\s*|\*\*Status:\s*)(.*?)\s*(?:\*\*)?$", re.MULTILINE
 )
+ADR_RELATION = re.compile(r"^- (Supersedes|Superseded by):\s*(.*?)\s*$")
+ADR_RELATION_VALUE = re.compile(r"^ADR (\d{3})$")
 INDEX_ROW = re.compile(r"^\|\s*\[(\d{3})\]\(([^)]+\.md)\)\s*\|([^|]*)\|([^|]*)\|\s*$")
 
 
@@ -34,7 +36,9 @@ def validate(root: Path = ROOT) -> list[str]:
         adr_id = match.group(1)
         files_by_id.setdefault(adr_id, []).append(path)
 
-    content_by_id: dict[str, tuple[str | None, str | None, Path]] = {}
+    content_by_id: dict[
+        str, tuple[str | None, str | None, Path, str | None, str | None]
+    ] = {}
     for adr_id, paths in sorted(files_by_id.items()):
         if len(paths) > 1:
             names = ", ".join(path.name for path in paths)
@@ -76,7 +80,96 @@ def validate(root: Path = ROOT) -> list[str]:
                     )
                 else:
                     status = status_match.group(1)
-            content_by_id[adr_id] = (title_id, status, path)
+
+            relation_values: dict[str, list[str]] = {
+                "Supersedes": [],
+                "Superseded by": [],
+            }
+            for line_number, line in enumerate(text.splitlines(), 1):
+                if not line.startswith(("- Supersedes", "- Superseded by")):
+                    continue
+                match = ADR_RELATION.fullmatch(line)
+                if match is None:
+                    errors.append(
+                        f"ADR-RELATION-001: {path.relative_to(root)}:{line_number} "
+                        "has malformed supersession metadata"
+                    )
+                    continue
+                relation, value = match.groups()
+                relation_values[relation].append(value)
+                if len(relation_values[relation]) > 1:
+                    errors.append(
+                        f"ADR-RELATION-002: {path.relative_to(root)} has multiple "
+                        f"'{relation}' fields"
+                    )
+
+            relation_ids: dict[str, str | None] = {}
+            for relation, values in relation_values.items():
+                relation_id = None
+                if values:
+                    value_match = ADR_RELATION_VALUE.fullmatch(values[0])
+                    if value_match is None:
+                        errors.append(
+                            f"ADR-RELATION-003: {path.relative_to(root)} has invalid "
+                            f"'{relation}' target {values[0]!r}; expected 'ADR NNN'"
+                        )
+                    else:
+                        relation_id = value_match.group(1)
+                        if relation_id == adr_id:
+                            errors.append(
+                                f"ADR-RELATION-004: {path.relative_to(root)} "
+                                f"cannot reference itself as '{relation}'"
+                            )
+                relation_ids[relation] = relation_id
+
+            supersedes = relation_ids["Supersedes"]
+            superseded_by = relation_ids["Superseded by"]
+            if status == "Superseded" and superseded_by is None:
+                errors.append(
+                    f"ADR-RELATION-005: {path.relative_to(root)} is Superseded "
+                    "but has no '- Superseded by: ADR NNN' field"
+                )
+            if status != "Superseded" and relation_values["Superseded by"]:
+                errors.append(
+                    f"ADR-RELATION-006: {path.relative_to(root)} has a "
+                    "'Superseded by' field but is not Superseded"
+                )
+            content_by_id[adr_id] = (
+                title_id,
+                status,
+                path,
+                supersedes,
+                superseded_by,
+            )
+
+    for adr_id, (_, _, path, supersedes, superseded_by) in sorted(
+        content_by_id.items()
+    ):
+        for relation, target_id in (
+            ("Supersedes", supersedes),
+            ("Superseded by", superseded_by),
+        ):
+            if target_id is not None and target_id not in content_by_id:
+                errors.append(
+                    f"ADR-RELATION-007: {path.relative_to(root)} references missing "
+                    f"ADR {target_id} in '{relation}'"
+                )
+        if superseded_by in content_by_id:
+            successor = content_by_id[superseded_by]
+            if successor[3] != adr_id:
+                errors.append(
+                    f"ADR-RELATION-008: {path.relative_to(root)} names ADR "
+                    f"{superseded_by} as successor, but that ADR does not declare "
+                    f"'Supersedes: ADR {adr_id}'"
+                )
+        if supersedes in content_by_id:
+            predecessor = content_by_id[supersedes]
+            if predecessor[1] != "Superseded" or predecessor[4] != adr_id:
+                errors.append(
+                    f"ADR-RELATION-009: {path.relative_to(root)} supersedes ADR "
+                    f"{supersedes}, but that ADR is not marked Superseded with a "
+                    f"back-reference to ADR {adr_id}"
+                )
 
     index_text = index_path.read_text(encoding="utf-8")
     index_by_id: dict[str, tuple[str, str]] = {}
