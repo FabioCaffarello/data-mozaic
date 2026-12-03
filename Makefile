@@ -16,7 +16,47 @@ define require_env
 endef
 
 help:
-	@printf '%s\n' 'sync          Install locked development dependencies' 'check         Run the fast quality gate' 'acquisition-operational-acceptance Run M9 controlled lifecycle, operator journey, recovery, and Agent-to-Raw acceptance' 'acquisition-operator-acceptance Run fresh-process configuration-backed operational acquisition' 'acquisition-inspect Inspect one tenant-scoped Submission or CaptureRun' 'acquisition-release-evidence Inspect eligibility or release exact published raw evidence' 'acquisition-preflight Run advisory owner-composed acquisition readiness' 'acquisition-output-tests Run BC05 output domain and contract tests' 'acquisition-output-fixture-example Run the synthetic worker-independent output example' 'execution-coordination-fixture-acquisition Run durable fixture-only Scrapy through BC04/BC05/BC06' 'execution-coordination-recover-run Recover one expired BC04 run by tenant and run ID' 'db-up         Start local PostgreSQL and wait for readiness' 'db-migrate    Apply checksummed pending Scout migrations' 'test-integration Run PostgreSQL integration/recovery tests' 'test-recovery Alias for the PostgreSQL integration/recovery suite' 'scout-relay   Run independent Scout outbox worker' 'scout-sandbox-check Verify optional network egress isolation with Docker' 'scout-protected-replay-check Run the protected BC15 executor E2E' 'scout-http-e2e Run MCP/HTTPS tests (not DNS adversarial tests)' 'scout-dns-adversarial-check Run Squid/DNS tests through the real proxy' 'db-down       Stop PostgreSQL without deleting its volume' 'ci            Run repository checks'
+	@printf '%s\n' \
+		'Data Mozaic repository commands (curated public entrypoints)' \
+		'' \
+		'Development and governance:' \
+		'  make sync                         Sync locked dependencies; may download packages' \
+		'  make check                        Run repository quality and unit checks' \
+		'  make ci                           Sync dependencies, then run make check' \
+		'  make governance-check             Validate docs, ADRs, ownership, and repository rules' \
+		'  make preflight                    Check governance command prerequisites (read-only)' \
+		'  make docs-check                   Validate candidate Markdown links and fences' \
+		'  make adr-check                    Validate ADR identity, status, and index' \
+		'  make module-ownership-check       Validate Python and Go module ownership metadata' \
+		'  make compose-topology-check       Validate Compose topology metadata (does not start services)' \
+		'  make test                         Run root Python unit tests' \
+		'  make acquisition-output-tests     Run BC05 output domain and contract tests' \
+		'  make acquisition-output-fixture-example Run the synthetic worker-independent output example' \
+		'  make hooks-install                Sync dependencies and install local Git hooks' \
+		'  make pre-commit                   Run configured hooks for tracked files' \
+		'' \
+		'Local services and integration (review configuration and effects first):' \
+		'  make db-up                        Start local PostgreSQL; may write its volume' \
+		'  make db-status                    Show local PostgreSQL Compose status' \
+		'  make db-down                      Stop PostgreSQL; its volume is retained' \
+		'  make db-migrate                   Apply migrations to the configured local database' \
+		'  make test-integration             Run PostgreSQL integration/recovery tests; writes test data' \
+		'  make test-recovery                Alias for the PostgreSQL integration/recovery suite' \
+		'  make execution-coordination-fixture-acquisition Run fixture acquisition through BC04/BC05/BC06' \
+		'  make execution-coordination-recover-run Recover one scoped BC04 run; mutates run state' \
+		'  make acquisition-inspect           Inspect one tenant-scoped Submission or CaptureRun' \
+		'  make acquisition-preflight         Run owner-composed acquisition readiness checks' \
+		'  make acquisition-release-evidence  Inspect evidence; --release explicitly performs a release' \
+		'  make acquisition-operator-acceptance Run controlled configuration-backed acquisition acceptance' \
+		'  make acquisition-operational-acceptance Run M9 controlled lifecycle and recovery acceptance' \
+		'  make scout-relay                   Run the Scout outbox worker; may write persistent state' \
+		'  make scout-sandbox-check           Check optional network egress isolation using Docker' \
+		'  make scout-protected-replay-check  Run the protected BC15 executor E2E' \
+		'  make scout-http-e2e                 Run MCP/HTTPS tests (not DNS adversarial tests)' \
+		'  make scout-dns-adversarial-check   Run Squid/DNS tests through the real proxy' \
+		'' \
+		'Operational, integration, and acquisition commands may start services, use credentials or networks, or mutate persistent state.' \
+		'Review config/development/command-capabilities.json and the owning component runbook before running them.'
 
 sync:
 	uv sync --all-packages --locked

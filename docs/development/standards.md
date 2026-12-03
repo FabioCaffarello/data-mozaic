@@ -12,6 +12,7 @@ O projeto raiz é um projeto de ferramentas não publicável e membro raiz do wo
 
 | Comando | Comportamento |
 |---|---|
+| `make help` | lista os principais comandos públicos, agrupados por desenvolvimento/governança e operações; alvos internos não são enumerados |
 | `make sync` | sincroniza dependências de desenvolvimento com `uv.lock`, sem atualizá-lo |
 | `make check` | verifica lock, lint e formato Ruff, documentação, migrations, naming, dependências de arquitetura e testes offline |
 | `make governance-check` | compõe documentação por snapshot candidate, integridade ADR, naming e dependências de arquitetura |
@@ -21,6 +22,8 @@ O projeto raiz é um projeto de ferramentas não publicável e membro raiz do wo
 | `make preflight` | diagnostica ferramentas/arquivos para a capability governance sem executar os checks |
 
 O [guia de ambiente de desenvolvimento](environment-preflight.md) documenta capabilities específicas (`python-development`, `go-development`, `local-infrastructure` e `controlled-acquisition`), evidência de suporte e efeitos da seleção de comandos Make em `config/development/command-capabilities.json`. A seleção não executa esses comandos. O preflight usa apenas consultas de versão limitadas e presença de arquivos; arquivos `.env` nunca são lidos.
+
+`make help` é uma lista curada de entrypoints; não substitui o Makefile, o catálogo revisado de efeitos ou o runbook do owner. O hook commit-msg é instalado em `.git/hooks` por `make hooks-install` (que sincroniza dependências antes da instalação) e executa `python3 tooling/check_commit_message.py --file`. Ele usa o Python 3.12 ou mais recente já disponível no `PATH`; o checker usa apenas a biblioteca padrão e não inicia `uv`, instala pacotes ou acessa a rede. Se o hook reportar `Executable python3 not found`, confirme `command -v python3` e `python3 --version`, instale o pré-requisito declarado e rode `make preflight`. Depois de preparar o ambiente normal de desenvolvimento, teste a entrada configurada sem criar commits neste checkout com `uv run --locked python -m unittest tests.test_developer_commands`; os testes exercitam o hook pre-commit em repositórios Git temporários.
 
 Depois de alterar dependências ou membros, execute `uv lock` e inclua `pyproject.toml` e `uv.lock` no PR. O hook pre-commit local chama `make check`; o hook commit-msg e o CI também validam Conventional Commit com scope explícito. O CI executa `make ci` em PRs e em pushes para `main`, com token somente de leitura, sem depender de PostgreSQL ou Docker. Integração PostgreSQL fica no target opt-in `make test-integration`. Os checks não validam a sintaxe de Mermaid nem links externos. `make pre-commit` considera arquivos rastreados; antes do primeiro commit o hook `always_run` executa os checks do repositório.
 
