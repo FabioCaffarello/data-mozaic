@@ -83,7 +83,8 @@ def _markdown_paths(snapshot: Snapshot) -> list[str]:
     return sorted(
         path
         for path in snapshot.files
-        if path.endswith(".md") and ("/" not in path or path.startswith("docs/"))
+        if path.endswith(".md")
+        and ("/" not in path or path.startswith(("docs/", ".agents/")))
     )
 
 

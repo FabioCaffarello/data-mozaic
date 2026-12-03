@@ -25,6 +25,29 @@ def commit_all(root: Path) -> None:
 
 
 class CheckDocsTests(unittest.TestCase):
+    def test_candidate_includes_repository_agent_instructions_and_skill_references(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            initialize_repository(root)
+            skills = root / ".agents/skills/example"
+            skills.mkdir(parents=True)
+            (root / "README.md").write_text("# Repository\n", encoding="utf-8")
+            (skills / "SKILL.md").write_text(
+                "# Example\n\n[missing](references/not-present.md)\n",
+                encoding="utf-8",
+            )
+            commit_all(root)
+
+            count, errors = check_docs.validate_snapshot(root, "candidate")
+
+        self.assertEqual(count, 2)
+        self.assertEqual(
+            errors,
+            [".agents/skills/example/SKILL.md:3: missing references/not-present.md"],
+        )
+
     def test_committed_relative_links_external_links_anchors_and_fences(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
