@@ -115,4 +115,4 @@ Server ownership, approver identity, credential provisioning, tool authorization
 
 ## Next milestone
 
-R2.3.7 should evaluate the existing Make, Python, Go, and CI tooling against the command capability catalog and monorepo dependency policy. Start with verified duplication, host assumptions, distribution needs, and maintenance ownership. Compare retaining current tools with a focused existing-language utility and a dedicated CLI option. Do not create a Rust crate, change the Go workspace, or move commands until an owner-approved requirements and portability decision exists.
+R2.3.7-A completed the tooling assessment in [`r23.7a-tooling-architecture-assessment.md`](assessments/r23.7a-tooling-architecture-assessment.md), with the [alternatives comparison](assessments/r23.7a-tooling-alternatives.md) and [modernization roadmap](assessments/r23.7a-tooling-modernization-roadmap.md). It recommends evolving the current Make/Python/Go tooling first. The proposed B1 increment is limited to command discoverability and interpreter consistency. A CLI, Rust crate, Go workspace, or command migration remains deferred pending owner approval and measurable demand.
