@@ -31,6 +31,7 @@ As ADRs listadas no [registro de decisões](decisions/README.md) permanecem `Pro
 - [Compose topology and lifecycle](../development/compose-topology.md) indexes owner-scoped Compose files, lifecycle effects, persistence, and declared network boundaries; source checks do not prove runtime isolation.
 - [Assessments históricos por incremento](assessments/) — relatórios datados preservam o snapshot e a evidência de cada implementação.
 - [R2.3.5 multilingual dependency governance](../development/assessments/r23.5-multilingual-dependency-governance.md) registra a reconciliação dos módulos Python/Go, regras e fitness function implementada.
+- [R2.3.7-A tooling architecture assessment](../development/assessments/r23.7a-tooling-architecture-assessment.md) compara Make/Python/Go/Rust/hybrid, registra os limites atuais e prepara o primeiro incremento sem aprovar uma nova CLI.
 
 O modelo Scout continua controlado por autorização e policy; o gate de autoria real por agente protegido permanece diferido. Acceptance determinística do runtime Scrapy não prova operação de fleet ou deployment produtivo.
 
